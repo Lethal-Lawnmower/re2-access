@@ -1,17 +1,40 @@
 # Resident Evil 2 Access
 
-A screen-reader mod for the **Resident Evil 2** remake (2019, Steam), with 3D navigation and aiming by sound and touch.
+A screen-reader mod I'm building for the 2019 Resident Evil 2 remake, so blind players can play it with speech, 3D sound and touch.
 
-**Early development, no release.** It is tested in the game by one player on Linux (Proton) and only for the early part of the story. Windows is untested. The documents contain **spoilers**.
+## Critical notice: read this first
 
-## What it does
+**This is not a release, and it is not remotely close to one.**
 
-- Reads menus, options, subtitles, documents, inventory, puzzles and prompts through your screen reader, with [Prism](third_party/PROVENANCE.md).
-- Leads to the current objective with a 3D sound that follows the story, and has a list of doors, items and other things seen nearby.
-- Aiming by feel and sound on a DualSense with [Haptic Vision](https://github.com/Lethal-Lawnmower/haptic-vision): textures near and on an enemy, a hum for the height, gyro aiming.
-- Settings are two pages in the game's own options.
+**Do not buy the game expecting this mod to work.** There is nothing here to download and play. Until this page clearly says the mod is ready, please don't buy the game for it and end up with hurt feelings when things don't work.
 
-It gives information and leaves the playing to the player: it does not walk, aim or shoot for you.
+This page is here for technically savvy people who want to see how I'm building the mod, and maybe share tips and improvements.
+
+**Spoiler warning:** the code and documents give away parts of the game.
+
+## What I'm going for
+
+A lot of accessibility mods hold your hand: auto walk, auto aim, auto fire. I want to do better than that. This mod gives you the information, and you play the game.
+
+## Using this code
+
+**Want to build it yourself?** Go ahead, but that's on you. What you get won't represent the beta or the finished mod. The navigation maps and the sounds I test with aren't included: you [make the maps from your own copy of the game](docs/build-navigation.md), and a script makes plain stand-in sounds.
+
+**Want to learn from it?** Be my guest. I think accessibility knowledge should be shared, not hoarded by one person. Gatekeeping it helps nobody.
+
+If you use the code in your own project, the license is GPL version 3. In short: if you share something built on it, share your source code under the same license too.
+
+## What's in the works
+
+- Menus, subtitles, documents, inventory and puzzles, read by your screen reader.
+- A 3D sound that leads you to your current objective, and a list of things you've found nearby.
+- Free aiming by sound and touch, with my other project, [Haptic Vision](https://github.com/Lethal-Lawnmower/haptic-vision), on a PS5 controller.
+
+So far, I'm the only one testing it, on Linux, and only in the early part of the game.
+
+## Want to help?
+
+If you have a tip, an improvement or a question about how something works, [open an issue](https://github.com/Lethal-Lawnmower/re2-access/issues). Please don't ask for a release date. I don't have one.
 
 ## How it works
 
