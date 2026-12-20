@@ -9,7 +9,7 @@
 6. Enemies and combat, Mr. X included. Needs its own design with the user.
 7. Full playthrough with both characters, then release after the user's approval.
 
-Open decisions for the user: aiming (cues only, or optional assist); project licence.
+Decided: aiming by cues only, no assist that aims; licence GPL-3.0-only with an extra permission (2026-12-20).
 The method comes from MK11 Access, `docs/krypt-navigation.md`.
 
 ## User's decisions, 2026-12-19

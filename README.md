@@ -29,7 +29,7 @@ cmake --build build
 tests/run_tests.sh      # needs g++ and python3 with numpy, not the game
 ```
 
-Installing also needs the ready-built files in [PROVENANCE.md](third_party/PROVENANCE.md), the sounds and the maps:
+Haptic Vision's library is included. Installing also needs the other ready-built files in [PROVENANCE.md](third_party/PROVENANCE.md), the sounds and the maps:
 
 ```sh
 python3 tools/install_linux.py "GAME_DIR"              # folder with re2.exe; game closed
@@ -51,5 +51,5 @@ Steam launch option: `sh "GAME_DIR/re2_access/re2-access-proton.sh" %command%`
 
 ## Licence
 
-Not chosen yet for the project as a whole; source files carry GPL-3.0-only headers. Third-party parts keep their own licences: [PROVENANCE.md](third_party/PROVENANCE.md).
+[GNU General Public License, version 3 only](LICENSE), with a [permission to combine the mod with the game and with Steam Audio](LICENSE-EXCEPTION.md). Amethyst's sounds are not part of it and are not included. Third-party parts keep their own licences: [PROVENANCE.md](third_party/PROVENANCE.md).
 This project is not connected to Capcom. It contains no game files.

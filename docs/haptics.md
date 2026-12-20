@@ -20,7 +20,7 @@ State: **heartbeat, gyro aiming and a settings page built for test 20 (last part
 | Steam Input hides the pad from the game | seen: the game gets a virtual Xbox pad | Bejeweled 3 worked with Steam open, but with an empty Steam Input setup. Try as it is first; turning Steam Input off changes the user's controls, so ask |
 | Wine cannot raise the pad's own volume, it can rest at 0 | from the library's notes and San Andreas | `re2-access-proton.sh` runs on the Linux side: raise it at the start, put it back at the end. `amixer` is missing on the user's system; Haptic Vision's `alsa_volume.py` goes through libasound |
 | The game may use DualSense motors or triggers itself | unknown | Look before using triggers; whoever writes last wins |
-| Licence | GPL-3.0-only, the user's own code | Fits the GPL-3.0-only headers in `src/`. The licence of this whole project is still the user's decision. If bundled: provenance entry and the library's `licenses/` folder |
+| Licence | GPL-3.0-only, the user's own code | The same licence as this project (chosen 2026-12-20). Bundled with provenance entry and the library's `licenses/` folder |
 
 ## What the user already decided elsewhere
 

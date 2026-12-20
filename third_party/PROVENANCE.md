@@ -11,9 +11,9 @@
 | Haptic Vision `haptic_vision.dll`, header | 0.3.0, source 926c252, DLL SHA-256 9439c1f0da07b1fb... | GPL-3.0-only, by the user; MinGW-w64 runtime inside (`haptic-vision/licenses/`) | copied from the user's project on 2026-12-19, unmodified |
 | `src/sound/` | 2026-12-19 | GPL-3.0-only | changed copies from MK11 Access, same author |
 
-Before a release: if this project becomes GPL, Steam Audio needs the same licence exception as in MK11 Access (Intel IPP).
+The project is GPL-3.0-only; [LICENSE-EXCEPTION.md](../LICENSE-EXCEPTION.md) covers Steam Audio (Intel IPP inside) and the game.
 
-Ready-built files are ignored by git.
+Ready-built files are ignored by git, except `haptic_vision.dll`. Its source: github.com/Lethal-Lawnmower/haptic-vision at commit 926c252023388d256ad1f33b8ed50bd42beaf086, folder `native/`.
 
 ## Study aid, not distributed: RE_RSZ
 

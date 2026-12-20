@@ -4,6 +4,8 @@ dist/
 __pycache__/
 *.pyc
 *.dll
+# The user's own library, GPL-3.0-only like this project
+!third_party/haptic-vision/bin/haptic_vision.dll
 *.so
 *.exe
 third_party/prism/bin/
