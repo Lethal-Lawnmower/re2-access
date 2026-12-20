@@ -167,6 +167,16 @@ Step Story::next(const std::vector<std::string>& found_here, const Spot& feet, c
         c.through = through;
         return c;
     };
+    // Where two meshes overlap, a closed door may be known to one and its barrier to the other, a step apart: a crossing between them
+    // would lead round both (test 33: through door 3_1_007 below the station). Such a crossing counts as shut with them.
+    const auto beside_closed = [&](const std::string& area, const Spot& at, bool through) {
+        if (through) return false;
+        const WalkMap& map = *maps_.at(area);
+        const auto c = shut(area, false);
+        for (size_t d = 0; d < c.doors.size(); ++d)
+            if (c.doors[d] && flat(map.doors()[d].at, at) < 1.5f && std::abs(map.doors()[d].at.y - at.y) < 1.5f) return true;
+        return false;
+    };
     // Places worth walking to, with what is left from there. Spreads from the targets over the passages, area by area.
     struct Place { Spot at; float left; Step::Kind kind; bool ride = false; std::string words = {}; };
     const auto spread = [&](bool through) {
@@ -181,6 +191,7 @@ Step Story::next(const std::vector<std::string>& found_here, const Spot& feet, c
                     const auto field = map.field(p.at, shut(area, through));
                     for (auto [s, end] = passages_.equal_range(area); s != end; ++s) {
                         if (!maps_.count(s->second.from) || !fits(s->second.who, who) || (!through && !s->second.open.empty() && !met(s->second.open, on, item_held))) continue;
+                        if (!is_ride(s->second) && (beside_closed(area, s->second.arrive, through) || beside_closed(s->second.from, s->second.leave, through))) continue;
                         const float m = map.metres(field, s->second.arrive) + p.left;
                         if (m >= kNoWay) continue;
                         auto& there = more[s->second.from];
@@ -245,6 +256,9 @@ Step Story::next(const std::vector<std::string>& found_here, const Spot& feet, c
         if (!order || order->empty()) {  // the guide leads up to the door and says what it needs
             const auto way = map.way(map.field(best.at, shut(best.area, true)), feet);
             for (const int d : way.doors) if (static_cast<size_t>(d) < doors.doors.size() && doors.doors[d]) { best.door = d; break; }
+            // Nothing locked on the way to a crossing: the lock lies beyond it, in another area. Leading there as "next area" took the player
+            // to a locked door (test 33); no way is the honest answer.
+            if (best.door == kNone && best.kind == Step::Passage) return {};
             if (best.door == kNone || !look_for_keys) return best;
             // The item for it may lie in another area.
             std::vector<Target> wanted;
