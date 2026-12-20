@@ -333,3 +333,5 @@ The same day the user had it made public ("just open source it. A lot of people 
 2026-12-20: story tables and a one-command build of the navigation data published at the user's wish, without game data: [build-navigation.md](build-navigation.md). Item names now come from the game's item table instead of a play log. Plain stand-in sounds: `tools/make_sounds.py`, not heard by the user. The installed mod is unchanged.
 
 2026-12-20: README with the user's critical notice (no release, do not buy the game for it) published with their yes.
+
+2026-12-20, test 33 (built, not installed): the pathfinder no longer leads to another part while the objective waits on the items, and a floor that gives way in a scene is a barrier. Details in [auto-nav.md](auto-nav.md). Offline checks passed; not checked in play.

@@ -144,6 +144,7 @@ BARRIERS = [
     ("orphanapproach", "Shutter", (-15.51, -4.8, -12.27), 0.8, "SceFlag_3_1_504", ((-15.2, -4.8, -7), (-15, -4.8, -16))),  # the garage is in this mesh too
     ("rpd_b1", "Door", (-44.27, -4.94, 20.55), 0.1, "SceFlag_3_1_117", ((-46.5, -4.9, 20), (-42.5, -4.9, 21))),
     ("rpd_b1", "Shutter", (-15.51, -4.92, -12.27), 0.8, "SceFlag_3_1_504", ((-15.2, -4.9, -7), (-15, -4.9, -16))),
+    ("rpd_b1", "Hole", (-14.5, -14.3, -15.2), 1.3, "!SceFlag_3_1_100", ((-14.9, -14.3, -18.3), (-13.5, -14.3, -9.5))),  # the floor gives way after the cabinet; seen in play: stuck at z -17.1, fell at -14.7
     ("rpd_b1", "Lift", (-7.2, -5.7, -23.8), 1.0, "SceFlag_3_1_506", ((-3.6, -5.7, -23.8), (-6.7, -5.7, -23.8))),  # no power before the lever; stands for the ride itself
 ]
 

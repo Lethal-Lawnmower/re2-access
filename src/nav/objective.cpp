@@ -125,7 +125,10 @@ std::vector<Target> Story::open_targets(const Objective& o, char who, const IsOn
         for (const Target& t : p.targets) if (fits(t.who, who) && (t.until == Id{} || !on(t.until))) all.push_back(t);
     };
     for (size_t i = 0; i + 1 < o.parts.size(); ++i) if (!on(o.parts[i].done)) take(o.parts[i]);
-    if (all.empty() && !waits && !o.parts.empty()) take(o.parts.back());
+    // Something to do without a place (in the items, a fight, a scene) comes first: leading to another part meanwhile took a player
+    // who had just been told to look at the items 256 m away, into a floor that had given way (test 32).
+    if (waits) return {};
+    if (all.empty() && !o.parts.empty()) take(o.parts.back());
 
     return all;
 }

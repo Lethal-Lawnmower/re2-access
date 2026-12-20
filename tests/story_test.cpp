@@ -41,6 +41,19 @@ int main() {
     CHECK(now('L').empty());
     CHECK(story.find(id(77), on) == &o && !story.find(id(78), on));      // a later title is the same objective
     CHECK(story.flags().size() == 6);                                 // all that have to be asked for: 2 to 7
+    {   // two parts open at once: while one waits in the items, the other one leads nowhere either (test 32: 256 m away, into a hole)
+        Story two;
+        CHECK(two.read_goals("O\t" + hex(10) + "\t" + hex(11) + "\nP\t" + hex(12) + "\nN\t-\t*\t0\t0\t0\t" + hex(12) + "\tlook at your items"
+                             "\nT\thall\t*\t1\t0\t0\t-\nP\t" + hex(13) + "\nT\thall\t*\t50\t0\t0\t-\nP\t" + hex(14) + "\nT\thall\t*\t90\t0\t0\t-\n"));
+        const Objective& w = two.objectives().at(0);
+        flags.clear();
+        hint.clear();
+        CHECK(Story::open_targets(w, 'L', on, held, &hint).empty() && hint == "look at your items");
+        flags.insert(id(12));
+        hint.clear();
+        const auto after = Story::open_targets(w, 'L', on, held, &hint);
+        CHECK(after.size() == 1 && after[0].at.x == 50 && hint.empty());
+    }
     for (const char* bad : {"i", "i0", "xyz", "+", "a|"}) {
         Story other;
         CHECK(!other.read_goals("O\t" + hex(1) + "\t" + hex(2) + "\nP\t" + hex(3) + "\nN\thall\tL\t1\t0\t0\t" + bad + "\tlever\n"));

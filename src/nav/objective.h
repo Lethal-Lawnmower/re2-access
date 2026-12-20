@@ -51,7 +51,8 @@ public:
 
     const Objective* find(const Id& text, const IsOn& on) const;
     // Places of the parts that are still open; those of the last part only when nothing else is left.
-    // Of a part with tasks only the first open task counts. `hint`: when nothing is left to walk to, what to say instead.
+    // Of a part with tasks only the first open task counts. A task without a place in any open part means no places at all;
+    // `hint` then gets its words.
     static std::vector<Target> open_targets(const Objective& o, char who, const IsOn& on, const Held& held, std::string* hint = nullptr);
 
     // Doors with a lock that was not opened yet, as the flags say. Doors without a flag count as open until they are met.
