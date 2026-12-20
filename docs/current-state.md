@@ -334,4 +334,4 @@ The same day the user had it made public ("just open source it. A lot of people 
 
 2026-12-20: README with the user's critical notice (no release, do not buy the game for it) published with their yes.
 
-2026-12-20, test 33 (built, not installed): the pathfinder no longer leads to another part while the objective waits on the items, and a floor that gives way in a scene is a barrier. Details in [auto-nav.md](auto-nav.md). Offline checks passed; not checked in play.
+2026-12-20, test 33 (installed 2026-12-20 with the user's yes; test 32 log kept as private/probe-test32.log): the pathfinder no longer leads to another part while the objective waits on the items, and a floor that gives way in a scene is a barrier. Details in [auto-nav.md](auto-nav.md). Offline checks passed; not checked in play.
