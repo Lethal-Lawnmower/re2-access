@@ -1,0 +1,28 @@
+# Built
+build*/
+dist/
+__pycache__/
+*.pyc
+*.dll
+*.so
+*.exe
+third_party/prism/bin/
+third_party/prism/wine/
+# Game data, recordings of play, saves: never to be uploaded, not even to a private repository
+private/
+*.log
+*.pak
+types.txt
+screens.txt
+goals.txt
+*.map
+playlog-*
+pad_motion.bin
+settings.ini
+# Tables written by hand from the game's files (places, flags): held back until their publication is decided, see docs/release.md
+tools/story/
+# Sounds: not to be uploaded before Amethyst has confirmed their use here
+*.wav
+# Local
+CLAUDE.md
+.claude/

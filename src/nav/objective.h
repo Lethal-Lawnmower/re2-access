@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// From the game's objective to the next place to walk to: across areas and through locked doors. No Windows and no game in here.
+#pragma once
+#include <array>
+#include <functional>
+#include <map>
+#include <memory>
+
+#include "walk_map.h"
+
+namespace re2a::nav {
+
+using Id = std::array<uint8_t, 16>;
+
+// Something about flags and items held: true if every term of one of the groups is true. Empty: never true.
+struct Term { bool item = false, negated = false; Id flag{}; int id = 0; };
+using Condition = std::vector<std::vector<Term>>;
+
+struct Target { std::string area; char who; Spot at; Id until; std::string words = {}; };  // who: L, C or *; counts until this flag is on (all zero: always)
+// What has to be done first, one after the other. Without an area there is no place to lead to: then `words` are said, or nothing.
+struct Task { std::string area; char who; Spot at; Condition until; std::string words; };
+struct Part { Id done; std::vector<Target> targets; std::vector<Task> tasks = {}; };
+struct Objective { Id text, start; std::vector<Part> parts; std::vector<Id> titles = {}; };      // the last part ends it
+struct KeyPlace { std::string area; char who; int item; Spot at; Id taken; };
+
+struct Step {
+    enum Kind { None, Goal, Passage, Key, Door } kind = None;       // Passage: where the way goes over into another area
+    std::string area;                                              // the map to walk on
+    Spot at;
+    int door = kNone;                                              // the locked door it is about, in that map
+    int item = 0;                                                  // Key: what to fetch
+    bool ride = false;                                             // Passage: a lift or a scene takes the player over; something has to be done there
+    bool by_hand = false;                                          // Door: opens by hand, but from one side only, and which one is not known
+    std::string words = {};                                        // Goal: what is there, if known
+    bool for_key = false;                                          // Passage: on the way to an item for a locked door
+};
+
+class Story {
+public:
+    using IsOn = std::function<bool(const Id&)>;
+    using Held = std::function<bool(int)>;                         // is this item carried?
+    static bool met(const Condition& condition, const IsOn& on, const Held& held);
+    bool read_goals(const std::string& text);                      // goals.txt of tools/make_goals.py
+    void add_map(std::shared_ptr<const WalkMap> map) { maps_[map->name()] = std::move(map); }
+    int settle();                                                  // once all is read: from things to places to stand; how many moved
+    // Where a lift or a scene at this place takes the player to; nothing for an ordinary way over. For trials.
+    std::optional<std::pair<std::string, Spot>> ride(const std::string& area, const Spot& at, char who) const;
+    const std::map<std::string, std::shared_ptr<const WalkMap>>& maps() const { return maps_; }
+    std::vector<Id> flags() const;                                 // every flag that is asked for
+    const std::vector<Objective>& objectives() const { return objectives_; }
+
+    const Objective* find(const Id& text, const IsOn& on) const;
+    // Places of the parts that are still open; those of the last part only when nothing else is left.
+    // Of a part with tasks only the first open task counts. `hint`: when nothing is left to walk to, what to say instead.
+    static std::vector<Target> open_targets(const Objective& o, char who, const IsOn& on, const Held& held, std::string* hint = nullptr);
+
+    // Doors with a lock that was not opened yet, as the flags say. Doors without a flag count as open until they are met.
+    std::vector<uint8_t> locked(const WalkMap& map, const IsOn& on, const Held& held) const;
+    // The flag of the door's lock says it was opened. False for doors without a flag.
+    bool unlocked(const WalkMap& map, int door, const IsOn& on, const Held& held) const;
+    // Where to go first. `here`: the areas the player can be in. `closed`: locked doors of each area.
+    // `item_held`: the player carries it. Takes some milliseconds: not for every picture.
+    Step next(const std::vector<std::string>& here, const Spot& feet, const std::vector<Target>& targets, char who,
+              const std::map<std::string, std::vector<uint8_t>>& closed, const std::function<bool(int)>& item_held, const IsOn& on, bool look_for_keys = true) const;
+
+private:
+    struct Passage { std::string from; Spot leave, arrive; char who; Condition open = {}; };  // by the area one arrives in
+    std::map<std::string, std::shared_ptr<const WalkMap>> maps_;
+    std::vector<Objective> objectives_;
+    std::multimap<std::string, Passage> passages_;
+    std::map<std::pair<std::string, std::string>, Id> door_flags_;
+    std::map<std::pair<std::string, std::string>, Condition> gates_;  // shutters and the like: open while this is true
+    std::vector<KeyPlace> keys_;
+};
+
+}  // namespace re2a::nav

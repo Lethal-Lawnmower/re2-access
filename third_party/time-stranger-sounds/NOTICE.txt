@@ -1,0 +1,5 @@
+Sounds by Amethyst, from the accessibility mod for Digimon Story: Time Stranger, version 1.1
+(package dsts-v1.1-amm.zip from the Accessibility Mod Manager, SHA-256 d8acd2db93f0f7ec0c17b91ffaab6da46d655b5269b8f1ed4ab1a0565f51ebe3), unmodified.
+
+They are not under this mod's licence. On 2026-12-19 the user reported that Amethyst allows them here as test sounds
+for the time being, until Amethyst has seen the work. NOT to be released or uploaded before Amethyst has confirmed that.
