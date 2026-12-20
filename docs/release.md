@@ -1,6 +1,6 @@
-# Before a public release
+# Before a release
 
-The repository is **private**. The user approved uploading the source and documents to a private repository on 2026-12-20, without the sounds. Making it public or publishing a build needs a new approval.
+The source was uploaded to a private repository on 2026-12-20 and made **public** the same day at the user's wish, so that people can see how the mod works. The sounds stay out. Publishing a build (a release) still needs the user's approval.
 
 ## Kept out of the repository
 
@@ -20,4 +20,4 @@ The repository is **private**. The user approved uploading the source and docume
 - [ ] Decide on `tools/story/`.
 - [ ] Test mode off, a full playthrough with both characters, Windows with NVDA.
 - [ ] Documents: [current-state.md](current-state.md) is a working diary with spoilers; write a player's guide without them.
-- [ ] Read the proposed files and the whole history again before the repository becomes public.
+- [x] Files and history read again before the repository became public (2026-12-20): no game files, recordings, sounds, secrets or personal paths.

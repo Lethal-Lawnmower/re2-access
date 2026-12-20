@@ -13,6 +13,15 @@ A screen-reader mod for the **Resident Evil 2** remake (2019, Steam), with 3D na
 
 It gives information and leaves the playing to the player: it does not walk, aim or shoot for you.
 
+## How it works
+
+The mod is a plugin for [REFramework](https://github.com/praydog/REFramework), which gives access to the game's own objects while it runs. It changes no game file.
+
+- **Text** comes from the game's own screens, not from pictures: names, values, selected rows and descriptions ([speech](docs/speech.md)).
+- **Ways** are planned on a map made from the navigation meshes and walls in the player's own copy of the game, with the state of doors, keys and story read live ([walkable map](docs/walk-map.md), [what opens what](docs/story-rules.md)).
+- **3D sound** is Valve's Steam Audio. **Touch** is sound played on the DualSense's two fine motors.
+- **Aiming** compares the direction of the camera with where enemies in view are, and tells the difference by sound and touch. Whether a shot would hit is the game's own hit test ([aiming](docs/haptics.md)).
+
 ## Known limits
 
 - Navigation data is made from your own copy of the game and is not in this repository. The scripts for it need tables that are not published yet, so **guidance cannot be built from this repository alone**.
