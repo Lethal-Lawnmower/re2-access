@@ -87,7 +87,15 @@ TASKS = {
     ],
 
     # 11: two parts, then the card
-    "PurposeFlag_100_a0": CLOCK,
+    # Leon starts this objective below the station; the way up is door 3_1_007, unlocked by the switch puzzle of the power panel (both
+    # Transformer01A controls set SceFlag_3_1_024 on "Correct"; the gimmick stands at (23.5, -3.3, -9.0), seen in play)
+    # Then up the stairs: the shutter at (35.6, 0, -2.65) opens with a fuse in sm42_167_FuseBox01A_eliot (items 240 or 241, sets
+    # SceGimmickFlag_2_1_524); fuse 241 (sm73_723_fuse2) lies in the same room. Without it no way leads on (walk map, 2026-12-20).
+    "PurposeFlag_100_a0": [
+        ("L", "rpd_b1", (23.5, -3.3, -9.0), "SceFlag_3_1_024", "power panel with switches"),
+        ("L", "rpd", (36.42, 0.57, -7.45), "item:240|item:241|SceGimmickFlag_2_1_524", "item"),
+        ("L", "rpd", (37.78, 1.23, -1.25), "SceGimmickFlag_2_1_524", "fuse box"),
+    ] + CLOCK,
     "PurposeFlag_100_a1": [
         ("L", "rpd_b1", (-47.26, -4.09, 23.08), "item:80|hasSm73_101|SceFlag_3_1_104", "item"),
         ("L", "rpd_b1", (30.56, -5.7, 0.99), "SceFlag_3_1_104", "shutter, hole for a crank"),
@@ -140,7 +148,7 @@ BARRIERS = [
     # Below
     ("rpd_b1", "Bridge", (-25.4, -11.5, -2.8), 1.5, "SceFlag_3_1_502", ((-34, -11.5, -2.5), (-18, -11.5, -1))),  # the platform turns to here: inferred, it stands at (-25.36, -9.82)
     ("rpd_b1", "Shutter", (29.51, -5.7, -0.11), 0.7, "SceFlag_3_1_104", ((30, -5.7, 3), (30, -5.3, -4))),
-    ("rpd", "Gate", (21.65, -4.8, -12.1), 0.1, "SceFlag_3_1_024", ((21.9, -4.8, -10), (21.4, -4.8, -14.8))),         # door 3_1_007, which only the other mesh knows; opened by two panels, not needed
+    ("rpd", "Gate", (21.65, -4.8, -12.1), 0.1, "SceFlag_3_1_024", ((21.9, -4.8, -10), (21.4, -4.8, -14.8))),         # door 3_1_007, which only the other mesh knows; opened by the power panel (see PurposeFlag_100_a0)
     ("orphanapproach", "Shutter", (-15.51, -4.8, -12.27), 0.8, "SceFlag_3_1_504", ((-15.2, -4.8, -7), (-15, -4.8, -16))),  # the garage is in this mesh too
     ("rpd_b1", "Door", (-44.27, -4.94, 20.55), 0.1, "SceFlag_3_1_117", ((-46.5, -4.9, 20), (-42.5, -4.9, 21))),
     ("rpd_b1", "Shutter", (-15.51, -4.92, -12.27), 0.8, "SceFlag_3_1_504", ((-15.2, -4.9, -7), (-15, -4.9, -16))),

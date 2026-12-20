@@ -336,4 +336,4 @@ The same day the user had it made public ("just open source it. A lot of people 
 
 2026-12-20, test 33 (installed 2026-12-20 with the user's yes; test 32 log kept as private/probe-test32.log): the pathfinder no longer leads to another part while the objective waits on the items, and a floor that gives way in a scene is a barrier. Details in [auto-nav.md](auto-nav.md). Offline checks passed; not checked in play.
 
-2026-12-20, test 34 (built, not installed): no "next area" towards a door locked beyond a crossing; see [auto-nav.md](auto-nav.md). Offline checks passed; not checked in play.
+2026-12-20, test 34 (built, not installed): no "next area" towards a door locked beyond a crossing; the power panel, fuse and fuse box below and beside the east stairs are tasks now; see [auto-nav.md](auto-nav.md). Offline checks passed; not checked in play.
