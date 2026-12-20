@@ -124,7 +124,7 @@ for p in data["purposes"]:
         lines.append(f"P\t{ids[flag]}")
         for w, a, at, until, words in tasks: lines.append("\t".join(map(str, ("N", a or "-", w, *(at or (0, 0, 0)), condition(until), words or "-"))))
 
-maps = {a: json.loads((navi / f"{a}.json").read_text()) for a in AREAS}
+maps = {a: json.loads((navi / f"{a}.json").read_text()) for a in sorted(AREAS)}
 middles = {a: np.array([np.mean(corners, axis=0) for corners in m["points"]]) for a, m in maps.items()}
 for a, b in TOUCHING:
     gaps = np.linalg.norm(middles[a][:, None] - middles[b][None], axis=2)
@@ -158,7 +158,7 @@ for a, m in maps.items():
 wanted_items = {i for m in maps.values() for d in m["doors"] for lock in d["locks"] for s in lock["sides"].values() for i in s["items"]}
 for i in sorted(wanted_items):
     name = "hasS" + item_names.get(str(i), "?")[1:]
-    for a, w, at in {(area_of(o), who(o), tuple(o["at"])) for o in items[name]}:
+    for a, w, at in sorted({(area_of(o), who(o), tuple(o["at"])) for o in items[name]}):
         if any(i == item and a == area and sum((u - v) ** 2 for u, v in zip(at, p)) < 1 for item, area, p in story.all_of("NO_KEYS")): continue
         lines.append(f"K\t{a}\t{w}\t{i}\t{at[0]}\t{at[1]}\t{at[2]}\t{ids.get(name, '-')}")
 lines += ["\t".join(map(str, ("K", a, w, i, *at, condition(taken) if taken != "-" else "-"))) for a, w, i, at, taken in story.all_of("KEYS")]

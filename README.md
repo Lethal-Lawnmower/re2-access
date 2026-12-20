@@ -24,8 +24,8 @@ The mod is a plugin for [REFramework](https://github.com/praydog/REFramework), w
 
 ## Known limits
 
-- Navigation data is made from your own copy of the game and is not in this repository. The scripts for it need tables that are not published yet, so **guidance cannot be built from this repository alone**.
-- The sounds are not included; without them there is no guidance. See [docs/release.md](docs/release.md).
+- The maps for the navigation are game data and not included. You can [make them from your own copy of the game](docs/build-navigation.md).
+- The sounds it is tested with are not included; `tools/make_sounds.py` makes plain ones instead.
 - Haptics need a DualSense on a USB cable.
 
 ## Build and install (Linux, Proton)
@@ -38,7 +38,7 @@ cmake --build build
 tests/run_tests.sh      # needs g++ and python3 with numpy, not the game
 ```
 
-Haptic Vision's library is included. Installing also needs the other ready-built files in [PROVENANCE.md](third_party/PROVENANCE.md), the sounds and the maps:
+Haptic Vision's library is included. Installing also needs the other ready-built files in [PROVENANCE.md](third_party/PROVENANCE.md), [the maps and the sounds](docs/build-navigation.md):
 
 ```sh
 python3 tools/install_linux.py "GAME_DIR"              # folder with re2.exe; game closed
@@ -55,7 +55,7 @@ Steam launch option: `sh "GAME_DIR/re2_access/re2-access-proton.sh" %command%`
 
 - [Current state](docs/current-state.md): what is done, checked, open. [Plan](docs/plan.md). [Before a release](docs/release.md)
 - [What the game offers](docs/engine-findings.md), [speech](docs/speech.md), [puzzles and prompts](docs/puzzles.md)
-- Navigation: [objective beacon and options page](docs/auto-nav.md), [list of places](docs/place-list.md), [pathfinder](docs/pathfinder.md), [walkable map](docs/walk-map.md), [what opens what](docs/story-rules.md), [lessons from earlier projects](docs/navigation-lessons.md)
+- Navigation: [objective beacon and options page](docs/auto-nav.md), [list of places](docs/place-list.md), [pathfinder](docs/pathfinder.md), [make the navigation data](docs/build-navigation.md), [walkable map](docs/walk-map.md), [what opens what](docs/story-rules.md), [lessons from earlier projects](docs/navigation-lessons.md)
 - [Enemies](docs/enemies.md), [touch, aiming and gyro](docs/haptics.md), [record of play](docs/play-log.md)
 
 ## Licence

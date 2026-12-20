@@ -254,6 +254,22 @@ def read_numbers(log):
     return enums
 
 
+def item_names(root, types, objects):
+    """{number of an item: its name in the files, sm73_101}. The game's item table has the names in the order of their numbers, without two
+    that have no data. Checked against the items in the scenes whose object carries its name."""
+    data = (root / "sectionroot/userdata/ropewayitemuserdata.user.2").read_bytes()
+    from re_files import Block
+    table = max((list(o.values) for o in Block(data, struct.unpack_from("<Q", data, 32)[0], types).all), key=lambda names: sum(n.startswith("sm") for n in names))
+    table = [n for n in table if re.fullmatch(r"sm\d\d_\d+", n)]
+    gap = table.index("sm70_112") + 1
+    names = {i: n for i, n in enumerate([*table[:gap], "sm70_113", "sm70_114", *table[gap:]], 1)}
+    seen = [(o["item"]["id"], m[0]) for o in objects if o.get("item") and o["item"]["id"] and (m := re.search(r"sm7\d_\d+", o["name"]))]
+    right = sum(names.get(i) == n for i, n in seen)
+    print(f"Item names: {len(names)}, {right} of {len(seen)} items in the scenes carry the same one")
+    if right < 0.9 * len(seen): raise SystemExit("The item table does not fit this version of the game.")
+    return names
+
+
 def links(objects):
     """({flag: names of objects that change it}, {flag: those that ask for it})"""
     sets, asks = defaultdict(set), defaultdict(set)
@@ -371,6 +387,7 @@ def main():
             near = [(len(pathlib.os.path.commonprefix([where, o["scene"]])), at) for where, at in bodies.get(name, [])]
             if near: o.setdefault("bodies", {})[name] = max(near, key=lambda n: n[0])[1]
     numbers = read_numbers(options.log) if options.log else {}
+    numbers.setdefault("gamemastering.Item.ID", item_names(root, types, objects))
     out = pathlib.Path(options.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"numbers": numbers, "purposes": purposes, "objects": objects}, ensure_ascii=False, indent=0))

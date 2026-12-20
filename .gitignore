@@ -18,11 +18,11 @@ types.txt
 screens.txt
 goals.txt
 *.map
+*.list
+rszre2rt.json
 playlog-*
 pad_motion.bin
 settings.ini
-# Tables written by hand from the game's files (places, flags): held back until their publication is decided, see docs/release.md
-tools/story/
 # Sounds: not to be uploaded before Amethyst has confirmed their use here
 *.wav
 # Local

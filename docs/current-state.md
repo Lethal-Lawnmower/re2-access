@@ -329,3 +329,5 @@ Test 32 (free aim by feel, height hum in 3D or plain, heartbeat off but selectab
 
 2026-12-20: the user asked for a **private** GitHub repository with source and documents, without sounds, prepared for a later release. What is kept out and what is open: [release.md](release.md).
 The same day the user had it made public ("just open source it. A lot of people have questions"). Licence GPL-3.0-only. No build is released.
+
+2026-12-20: story tables and a one-command build of the navigation data published at the user's wish, without game data: [build-navigation.md](build-navigation.md). Item names now come from the game's item table instead of a play log. Plain stand-in sounds: `tools/make_sounds.py`, not heard by the user. The installed mod is unchanged.

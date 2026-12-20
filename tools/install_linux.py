@@ -26,13 +26,16 @@ files = {
     're2_access/licenses/SteamAudio-THIRDPARTY.md': root / 'third_party/steamaudio/THIRDPARTY.md',
     're2_access/licenses/Sounds-NOTICE.txt': root / 'third_party/krypt-sounds/NOTICE.txt',
     're2_access/licenses/Sounds-NOTICE-2.txt': root / 'third_party/time-stranger-sounds/NOTICE.txt',
-    're2_access/sounds/item.wav': root / 'third_party/time-stranger-sounds/item.wav',
-    're2_access/sounds/enemy_digimon.wav': root / 'third_party/time-stranger-sounds/enemy_digimon.wav',
-    're2_access/sounds/ladder.wav': root / 'third_party/time-stranger-sounds/ladder.wav',
 }
+# The sounds the mod is tested with are not in the repository. tools/make_sounds.py makes plain ones for those that are missing.
 files |= {f're2_access/sounds/{p.name}': p for p in sorted((root / 'third_party/krypt-sounds').glob('*.wav'))}
+for name in ('way', 'arrived', 'item', 'key-object', 'ladder', 'enemy', 'enemy_digimon'):
+    test_sound = root / f'third_party/time-stranger-sounds/{name}.wav'
+    if test_sound.exists(): files[f're2_access/sounds/{name}.wav'] = test_sound
+    else: files.setdefault(f're2_access/sounds/{name}.wav', root / f'build/sounds/{name}.wav')
 # Made from the player's own game files by tools/make_maps.py and tools/make_goals.py; never part of a release.
-files |= {f're2_access/maps/{p.name}': p for p in sorted((root / 'private/maps').iterdir())}
+maps = root / 'private/maps'
+files |= {f're2_access/maps/{p.name}': p for p in (sorted(maps.iterdir()) if maps.exists() else [])}
 
 
 def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -57,6 +60,7 @@ if options.uninstall:
     sys.exit(print('Removed. Logs and REFramework settings stay. Clear the Steam launch option too.'))
 
 if not (game / 're2.exe').exists(): sys.exit('re2.exe is not in that folder.')
+if not maps.exists(): print('No maps: everything but the guidance will work. See docs/build-navigation.md')
 for name, source in files.items():
     if not source.exists(): sys.exit(f'Missing: {source}')
     target = game / name
