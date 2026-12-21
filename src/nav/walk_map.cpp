@@ -222,6 +222,11 @@ int WalkMap::shut_by(const Link& l, const Closed& closed) const {
     return is(door_of_[l.to]) && door_of_[l.from] != door_of_[l.to] ? door_of_[l.to] : kNone;
 }
 
+int WalkMap::in_closed_door(const Spot& feet, const std::vector<uint8_t>& closed) const {
+    const int cell = cell_under(feet), door = cell == kNone ? kNone : door_of_[cell];
+    return door != kNone && static_cast<size_t>(door) < closed.size() && closed[door] ? door : kNone;
+}
+
 WalkMap::Reach WalkMap::reach(const Spot& start, const Closed& closed) const {
     Reach r{std::vector<uint8_t>(cells_.size(), 0), std::vector<uint8_t>(doors_.size(), 0)};
     const int first = cell_under(start);
@@ -401,6 +406,7 @@ std::optional<std::vector<Stage>> order_of_doors(const WalkMap& map, const Spot&
             bool opened = false;
             for (size_t d = 0; d < n; ++d) {
                 if (!reach.doors[d] || banned[d]) continue;
+                if (d < keys.from.size() && keys.from[d]) if (const int beside = map.cell_at(*keys.from[d]); beside != kNone && !reach.cells[beside]) continue;
                 const bool ready = d < keys.openable.size() && keys.openable[d];
                 std::optional<Spot> fetch;
                 if (!ready) for (size_t k = 0; k < key_cells[d].size() && !fetch; ++k) if (key_cells[d][k] != kNone && reach.cells[key_cells[d][k]]) fetch = keys.key_places[d][k];

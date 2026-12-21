@@ -180,11 +180,14 @@ void log_changed(const std::string& text) {
     before = text;
 }
 
+nav::Live g_live;
+
 std::string door_words(const nav::WalkMap& map, int d) {
     if (const std::string& name = map.doors()[d].name; name.starts_with("gate:")) return name.substr(5, name.find(':', 5) - 5) + ", closed";
     bool item = false, hand = false;
     for (const auto& o : map.doors()[d].openers) item |= o.key == 1, hand |= o.key == 2;
-    return item ? "Locked door, needs a key item" : hand ? "Locked door, opens from one side only" : "Locked door";
+    if (g_story.wrong_side(map.name(), d, g_live.feet)) return "Locked door, opens from the other side only";
+    return item ? "Locked door, needs a key item" : hand ? "Locked door, opens by hand from this side" : "Locked door";
 }
 
 std::string name_of(const nav::Step& step) {
@@ -194,7 +197,7 @@ std::string name_of(const nav::Step& step) {
     case nav::Step::Door:
         if (const auto at = g_story.maps().find(step.area); step.door != nav::kNone && at != g_story.maps().end())
             if (const std::string& name = at->second->doors()[step.door].name; name.starts_with("gate:")) return name.substr(5, name.find(':', 5) - 5) + " that can be opened";
-        return step.by_hand ? "Locked door, opens from one side only" : "Locked door that can be opened";
+        return step.by_hand ? "Locked door, opens by hand from this side" : "Locked door that can be opened";
     default: return step.words.empty() ? "Objective" : "Objective, " + step.words;
     }
 }
@@ -284,6 +287,10 @@ void ask(const Spot& feet) {
     for (const auto& [name, map] : g_story.maps()) q.closed[name] = g_story.locked(*map, on, held);
     // What was seen of a door counts, unless it is out of sight and its flag says it was opened since.
     for (const auto& [door, seen] : g_seen_doors) q.closed[door.first][door.second] = seen.locked && (seen.loaded || !g_story.unlocked(*g_story.maps().at(door.first), door.second, on, held));
+    // In the doorway of a locked door both of its sides look open: plan from where the player came.
+    static std::optional<Spot> clear;
+    if (std::none_of(q.here.begin(), q.here.end(), [&](const std::string& area) { return g_story.maps().at(area)->in_closed_door(q.feet, q.closed[area]) != nav::kNone; })) clear = q.feet;
+    else if (clear && distance(*clear, q.feet) < 3) q.feet = *clear;
     g_targets = q.targets;
     g_here = q.here;
     g_closed = q.closed;
@@ -391,7 +398,6 @@ void locate(const Spot& feet) {
 }
 
 std::optional<nav::Seen> g_manual;  // chosen from the list; goes before the objective
-nav::Live g_live;
 uint32_t g_lost_since = 0;
 
 nav::PickList& list() {

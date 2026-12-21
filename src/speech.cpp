@@ -156,7 +156,7 @@ void speech_thread(std::wstring mod_directory) {
     if (!backend) {
         log_write("speech: unavailable; requests will be logged only");
     } else {
-        std::string greeting = std::string("Resident Evil 2 Access test 34 loaded. ") + (test_mode::on() ? "Test mode on, health and ammo refill. " : "") + "Speech through ";
+        std::string greeting = std::string("Resident Evil 2 Access test 35 loaded. ") + (test_mode::on() ? "Test mode on, health and ammo refill. " : "") + "Speech through ";
         greeting += api.backend_name(backend);
         // First in line, and not interrupting: the mod may already have queued a
         // warning that must still be heard.

@@ -93,7 +93,8 @@ def pack(name, aimap, navi, joined):
         if where != name: continue
         found = joined_by(joins, p, q, links, area)
         if not found: raise SystemExit(f"GATES {name} {p} {q}: no such link")
-        shut_links += [(i, open) for i in found]
+        own = {i for i, _ in shut_links}  # a join with a condition of its own keeps it
+        shut_links += [(i, open) for i in found if i not in own]
     doors = {(d["name"], tuple(d["at"])): d for d in navi["doors"]}.values()
     packed, gates, gate_of, taken = [], [], {}, set()
     for d in doors:
@@ -144,9 +145,16 @@ def main():
     root = unpacked / "natives/stm"
     meshes = {f.stem: walk_files.AIMap(nav_map.aimap_file(root, f.stem).read_bytes(), types) for f in sorted(navi.glob("*.json"))}
     joined = joins.all_joins({n: nav_map.Area(n, m) for n, m in meshes.items()}, root, types)
+    sides = []  # of doors that open differently from each side
     for file in sorted(navi.glob("*.json")):
         aimap = meshes[file.stem]
-        data, links, doors = pack(file.stem, aimap, json.loads(file.read_text()), joined)
+        made = json.loads(file.read_text())
+        data, links, doors = pack(file.stem, aimap, made, joined)
+        area = nav_map.Area(file.stem, aimap)
+        for door, a, b in joins.door_sides(root, types, area, file.stem, made["doors"]):
+            shut = set(next(d["cells"] for d in made["doors"] if d["name"] == door)) or {area.cell(next(d["at"] for d in made["doors"] if d["name"] == door))[1]}
+            print(f"  {file.stem}: {door} sides {a} {b}, steps between them open {way_between(area, links, set(), a, b)}, shut {way_between(area, links, shut, a, b)}")
+            sides.append((file.stem, door, a, b))
         (output / f"{file.stem}.map").write_bytes(data)
         how = [sum(l[2] == k for l in links) for k in range(6)]
         print(f"{file.stem}: {len(data)} bytes, links walk {how[WALK]}, ladder {how[LADDER]}, drop {how[DROP]}, step {how[STEP]}, lift {how[joins.LIFT]}, other {how[joins.CROSS]}, doors {doors}")
@@ -154,7 +162,7 @@ def main():
     areas = {n: nav_map.Area(n, m) for n, m in meshes.items()}
     rides = [(a, areas[a].middle[x], b, areas[b].middle[y], who, open) for _, a, x, b, y, both, who, open in joined if a != b]
     rides += [(b, areas[b].middle[y], a, areas[a].middle[x], who, open) for _, a, x, b, y, both, who, open in joined if a != b and both]
-    (navi.parent / "rides.json").write_text(json.dumps({"rides": rides, "gates": GATE_LINES}))
+    (navi.parent / "rides.json").write_text(json.dumps({"rides": rides, "gates": GATE_LINES, "sides": sides}))
     print(len(rides), "joins between areas")
 
 

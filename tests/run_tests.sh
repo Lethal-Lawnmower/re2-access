@@ -13,7 +13,7 @@ run pick_list_test src/nav/pick_list.cpp
 run puzzle_words_test src/puzzle_words.cpp
 run story_test src/nav/objective.cpp src/nav/walk_map.cpp
 run wait_words_test src/wait_words.cpp
-run walk_map_test src/nav/walk_map.cpp src/nav/guide.cpp
+run walk_map_test src/nav/walk_map.cpp src/nav/guide.cpp src/nav/objective.cpp
 for name in nav_map_test pad_motion_test play_log_test re_files_test; do python3 "tests/$name.py" || { echo "FAILED: $name"; failed=1; }; done
 [ $failed = 0 ] && echo "All tests passed."
 exit $failed

@@ -9,8 +9,33 @@ LOOK = "look at your items, something can be examined or combined"
 # Used by more than one part of an objective
 TAPED_BOX = ("*", "rpd", (-6.3, 0, 1.4), "SceGimmickFlag_2_1_201", "taped box beside the shutter")  # cut with the knife; opens the west shutter
 LARGE_GEAR = ("*", "rpd", (15.26, 11.62, -13.41), "item:130|hasSm73_152|SceGimmickFlag_2_1_523", "item")
+# The only way to the clock is the hall of the 3rd floor (its door from the east side opens from the hall alone), and the hall is reached over
+# the broken floor above the library. 124: the handle is in, 032: the shelves stand right, 034: they are fixed there.
+SHELVES_DONE = "SceGimmickFlag_2_1_032|SceGimmickFlag_2_1_034|SceGimmickFlag_2_1_523"
+def shelves(who): return [
+    (who, "rpd", (-30.08, 0.86, -3.93), "item:79|hasSm73_100|SceGimmickFlag_2_1_124|" + SHELVES_DONE, "item"),
+    (who, "rpd", (-18.21, 5.2, -14.25), "SceGimmickFlag_2_1_124|" + SHELVES_DONE, "shelves, one lacks a handle"),
+    (who, "rpd", (-18.21, 5.2, -14.25), SHELVES_DONE, "puzzle, shelves to push"),
+]
+# Leon's way: the shutter on the 2nd floor east, stairs to the 3rd floor, the ladder of the terrace (it breaks under him on the way down). From the
+# terrace the burning wreck shuts the way back in until the water is let out; the club key for the records room lies out there too.
+FIRE_OUT = "SceGimmickFlag_2_1_503"
+PIPES = ("rpd", (23.1, 1.0, -23.4), "SceGimmickFlag_2_1_508|" + FIRE_OUT, "switch for water pipes")
+DRAIN = ("rpd", (32.85, 6.0, -9.5), FIRE_OUT, "lever")
+LEON_EAST = [
+    ("L", "rpd_b1", (-47.26, -4.09, 23.08), "item:80|SceGimmickFlag_2_1_251", "item"),                       # the crank; a1 needs it as well
+    ("L", "rpd", (27.63, 5.2, -8.85), "SceGimmickFlag_2_1_251", "shutter, hole for a crank"),
+    ("L", *LARGE_GEAR[1:3], LARGE_GEAR[3] + "|SceGimmickFlag_2_1_515", "item"),                              # gone down without it: later, see CLOCK
+    ("L", *PIPES),
+    ("L", "rpd", (17.73, 1.56, -33.85), "item:160|hasSm73_300|DoorFlag_2_1_004", "item"),
+    ("L", *DRAIN),
+]
 CLOCK = [
+    *LEON_EAST,
+    *shelves("L"),
     LARGE_GEAR,
+    ("C", *PIPES), ("C", *DRAIN),  # her keys open the way to the gear from the lift; back into the house she needs this too
+    *shelves("C"),
     # The stairs have no flag of their own: the gear is gone from the hand, or the small one from upstairs was taken. Inferred.
     ("*", "rpd", (-11.76, 11.58, 3.99), "item:129|hasSm73_151|hasSm73_152+!item:130|SceGimmickFlag_2_1_523", "gap in a wall panel, beside raised stairs"),
     ("*", "rpd", (-21.0, 14.0, 6.2), "item:129|hasSm73_151|SceGimmickFlag_2_1_523", "machine with gears, up the stairs"),
@@ -145,6 +170,11 @@ BARRIERS = [
     ("rpd", "Steam", (-25.11, 5.2, -24.69), 0.7, "SceGimmickFlag_2_1_111", ((-22.5, 5.2, -24.5), (-30, 5.2, -22))),
     ("rpd", "Barricade", (-33.84, 10.41, 0.33), 0.6, "SceGimmickFlag_2_1_203", ((-33, 10.4, -3), (-31.4, 10.4, 3.1))),
 
+    # The next three are the game's own: objects "AIMapApplyer" shut a part of its mesh while a flag is off (their boxes are in the play logs)
+    ("rpd", "Hole", (-16.9, 10.4, -16.35), 0.9, "SceGimmickFlag_2_1_032|SceGimmickFlag_2_1_034", ((-23.2, 10.4, -16.3), (-11.5, 10.4, -16.6))),  # broken floor above the library: the shelves below have to stand under it
+    ("rpd", "Wall", (21.35, 0, -19.7), 0.3, "SceGimmickFlag_2_1_512", ((21.4, 0, -21), (21.4, 0, -17.9))),                # broken through by a pursuer
+    ("rpd_b1", "Shutter", (-45.74, -4.9, 4.3), 0.3, "SceFlag_3_1_133", ((-45.7, -4.9, 6.5), (-45.7, -4.9, 2.0))),         # cell block; lever beside it, has power late
+
     # Below
     ("rpd_b1", "Bridge", (-25.4, -11.5, -2.8), 1.5, "SceFlag_3_1_502", ((-34, -11.5, -2.5), (-18, -11.5, -1))),  # the platform turns to here: inferred, it stands at (-25.36, -9.82)
     ("rpd_b1", "Shutter", (29.51, -5.7, -0.11), 0.7, "SceFlag_3_1_104", ((30, -5.7, 3), (30, -5.3, -4))),
@@ -159,19 +189,27 @@ BARRIERS = [
 JOINS = [
     ("cross", "opening3", (-0.03, 0, 25.3), "rpd", (0.5, 0, 23.8), False, "*", ""),           # the gate, with a scene
     ("step", "rpd", (-26.95, 1.0, -16.6), "rpd", (-25.1, 0, -16.2), False, "*", ""),          # climb through the window; that it goes back too is not shown
+    ("drop", "rpd", (28.4, 10.8, -10.8), "rpd", (29.4, 5.2, -10.8), False, "*", "SceGimmickFlag_2_1_515"),  # down from the terrace once the ladder is broken (sm49_003_JumpDownFromEdge)
     ("step", "rpd", (-15.7, 10.4, 3.4), "rpd", (-13.2, 13.1, 3.6), True, "*", "item:129|hasSm73_151|hasSm73_152+!item:130|SceGimmickFlag_2_1_523"),  # the stairs let down; same inference as in CLOCK
 ]
 
 GATES = [
     ("rpd_b1", (-22.4, -18.7, -15.6), (-22.4, -14.3, -16.3), "SceFlag_3_1_101"),              # ladder out of the fight
+    ("rpd", (28.4, 10.8, -10.8), (29.4, 5.2, -10.8), "!SceGimmickFlag_2_1_515"),              # terrace: breaks under Leon (CF290)
 ]
 
 KEYS = [
     ("rpd_b1", "*", 119, (33.67, -5.69, 3.10), "hasSm73_140"),                                # floor before the open drawer
+    ("rpd", "L", 160, (17.73, 1.56, -33.85), "hasSm73_300"),
 ]
 
 NO_KEYS = [
+    (160, "rpd", (17.73, 1.56, -33.85)),                                                      # Leon's alone: for Claire a barricade stands before it (its collision is off for him)
     (119, "rpd", (33.67, -4.81, 0.75)),                                                       # the same key inside the wall
     (244, "rpd", (35.82, 0.66, 8.63)),                                                        # other scenario
     (131, "rpd", (-1.73, -2.42, 19.88)),                                                      # other scenario
+]
+
+UNLINK = [
+    ("rpd_b1", (8.8, -11.29, -9.99), (8.9, -14.29, -8.46)),                                   # an edge of 3 m without a place to jump down
 ]

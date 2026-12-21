@@ -12,6 +12,7 @@ Lines, fields separated by tabs, ids as 32 hex digits in memory order:
   N area who x y z until words    what has to be done before the part's places count, in this order; area -: no place, only words
   G area gate open                a shutter or a lift of the map: open while this condition is true
   R area who x y z other x y z open   a lift or a scene takes the player from the first area to the other
+  H area door ax ay az bx by bz   places beside a door that opens differently from its sides A and B
   D area door flag                this flag is on once the door is unlocked
   K area who item x y z flag      a place of an item that opens doors; the flag is on once it was taken
 Conditions: see story/__init__.py; here with ids, i80 for a carried item, - for never"""
@@ -139,6 +140,7 @@ for a, b in TOUCHING:
 if lost := (set(TASKS) | set(TARGETS)) - used: raise SystemExit(f"parts that do not exist: {lost}")
 made = json.loads((navi.parent / "rides.json").read_text())  # written by make_maps.py
 rides = made["rides"]
+lines += ["\t".join(map(str, ("H", a, door, *p, *q))) for a, door, p, q in made["sides"]]
 lines += [f"G\t{a}\t{gate}\t{condition(open)}" for a, gate, open in made["gates"]]
 lines += [f"R\t{a}\t{w}\t" + "\t".join(f"{v:.2f}" for v in p) + f"\t{b}\t" + "\t".join(f"{v:.2f}" for v in q) + f"\t{condition(open)}" for a, p, b, q, w, open in rides]
 
@@ -147,11 +149,17 @@ def asked_elsewhere(flag, name):
     return any(flag + "=" in json.dumps(o) and not (o.get("locks") and o["name"] == name) for o in objects)
 
 
+# A few locks work the other way round: "Unlock" clears a flag that something else sets, so the door is locked while the flag is on
+# (seen in play for doors 2_1_030w and 2_1_210).
+shut_by = {o["name"].replace("_control", ""): f[:-2] for o in objects for f in (o.get("sets") or {}).get("Unlock", []) if o.get("locks") and f.endswith("=0")}
 doors = 0
 control = {o["name"].replace("_control", ""): f[:-2] for o in objects for k, fs in (o.get("sets") or {}).items() for f in fs if o.get("locks") and k == "Unlock" and f.endswith("=1")}
 for a, m in maps.items():
     for d in m["doors"]:
         if (a, d["name"]) in DOORS: lines.append(f"G\t{a}\t{d['name']}\t{condition(DOORS[a, d['name']])}")
+        elif (flag := shut_by.get(d["control"].replace("_control", ""))) in ids and any(flag + "=1" in json.dumps(o.get("sets")) for o in objects):
+            lines.append(f"G\t{a}\t{d['name']}\t{condition('!' + flag)}")
+            print("  locked while a flag is on:", a, d["name"], flag)
         elif d["locks"] and (flag := control.get(d["control"].replace("_control", ""))) in ids and (any(l["setting"] for l in d["locks"]) or asked_elsewhere(flag, d["control"])):
             doors += 1
             lines.append(f"D\t{a}\t{d['name']}\t{ids[flag]}")

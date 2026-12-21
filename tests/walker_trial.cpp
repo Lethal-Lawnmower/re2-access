@@ -21,7 +21,7 @@ int main(int argc, char** argv) {
     if (!story.read_goals({text.begin(), text.end()})) return 1;
     for (int i = 2; i < argc; ++i) story.add_map(std::make_shared<const WalkMap>(std::move(*WalkMap::read(load(argv[i])))));
     story.settle();
-    int silent_total = 0, noway_total = 0;
+    int silent_total = 0, noway_total = 0, locked = 0, last_locked = 0;
     for (const char who : {std::getenv("WHO")[0]}) {
         std::set<Id> flags; std::set<std::pair<std::string, int>> opened; std::set<int> held;
         const auto on = [&](const Id& id) { return flags.count(id) != 0; };
@@ -38,10 +38,11 @@ int main(int argc, char** argv) {
             flags.insert(o.start);
             for (size_t part = 0; part < o.parts.size() + 60 && !on(o.parts.back().done); ++part) {
                 const auto in_hand = [&](int i) { return held.count(i) != 0; };
+                const auto keyed = [&](const std::string& name, int d) { for (const auto& o : story.maps().at(name)->doors()[d].openers) for (int i : o.items) if (in_hand(i)) return true; return false; };
                 const auto done = [&](const Condition& until) { if (until.empty()) return false; for (const Term& t : until[0]) if (!t.negated) t.item ? void(held.insert(t.id)) : void(flags.insert(t.flag)); return Story::met(until, on, in_hand); };
                 const auto open_task = [&](const Part& p) -> const Task* { for (const Task& t : p.tasks) if ((t.who == '*' || t.who == who) && !Story::met(t.until, on, in_hand)) return &t; return nullptr; };
                 const auto targets = Story::open_targets(o, who, on, in_hand);
-                if (targets.empty()) { const Task* task = nullptr; for (const Part& p : o.parts) if (!task && !on(p.done)) task = open_task(p); if (task && done(task->until)) continue; std::printf("%c objective %d: no place\n", who, number); break; }
+                if (targets.empty()) { const Task* task = nullptr; for (const Part& p : o.parts) if (!task && !on(p.done)) if (const Task* t = open_task(p); t && t->area.empty()) task = t; if (task && done(task->until)) continue; std::printf("%c objective %d: no place\n", who, number); break; }
                 if (area.empty()) area = targets[0].area, feet = targets[0].at;
                 // ---- live
                 Spot goal_at{}; Spot beacon = feet; uint32_t heard = now, next_plan = now, begin = now; bool arrived = false; std::string last; int says = 0;
@@ -60,6 +61,7 @@ int main(int argc, char** argv) {
                         else {
                             if (g_step.kind != Step::None) guide.set_closed(closed[g_step.area]);
                             const Step s = story.next(here, feet, targets, who, closed, in_hand, on);
+                            if (s.kind == Step::Goal && s.door != kNone && last_locked != number) { last_locked = number; ++locked; std::printf("  %c objective %d: goal behind a locked door, %s\n", who, number, story.maps().at(s.area)->doors()[s.door].name.c_str()); }
                             if (s.kind == Step::None) { if (!told) { log.push_back(std::to_string(now - begin) + " " + area + " NO WAY ON FOOT KNOWN"); last = "NO WAY"; ++noway; if (show) std::printf("        no way on foot known at %.2f %.2f %.2f\n", feet.x, feet.y, feet.z); } told = true; guide.stop(); g_step = {}; }
                             else {
                                 const bool same = s.kind == g_step.kind && s.area == g_step.area && distance(s.at, g_step.at) < 0.1f;
@@ -84,8 +86,8 @@ int main(int argc, char** argv) {
                         if (g_step.kind == Step::Key) { held.insert(g_step.item); }
                         if (g_step.kind == Step::Door) opened.insert({g_step.area, g_step.door});
                     }
-                    // a door in the way that is closed: solved when one stands before it
-                    for (const auto& [name, c] : closed) if (name == g_step.area) for (size_t d = 0; d < c.size(); ++d) if (c[d] && !story.maps().at(name)->doors()[d].name.starts_with("gate:") && flat(story.maps().at(name)->doors()[d].at, feet) < 1.2f && std::abs(story.maps().at(name)->doors()[d].at.y - feet.y) < 2) opened.insert({name, (int)d});
+                    // a door in the way that is closed opens when one stands before it with its key; any other stays shut, and a goal behind it is reported
+                    for (const auto& [name, c] : closed) if (name == g_step.area) for (size_t d = 0; d < c.size(); ++d) if (c[d] && !story.maps().at(name)->doors()[d].name.starts_with("gate:") && flat(story.maps().at(name)->doors()[d].at, feet) < 1.2f && std::abs(story.maps().at(name)->doors()[d].at.y - feet.y) < 2 && keyed(name, (int)d)) opened.insert({name, (int)d});
                     // nothing heard for 12 s: the player is left alone
                     if (now - heard > 12000) {
                         ++silent;
@@ -129,5 +131,5 @@ int main(int argc, char** argv) {
             }
         }
     }
-    std::printf("silent %d, no way %d\n", silent_total, noway_total);
+    std::printf("silent %d, no way %d, behind a locked door %d\n", silent_total, noway_total, locked);
 }

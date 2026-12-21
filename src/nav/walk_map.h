@@ -47,6 +47,9 @@ public:
         std::vector<Spot> bumps;         // places where the player got stuck
         bool through = false;            // go through closed doors at a high price: to learn which ones are in the way
     };
+    // The closed door the player stands in, or kNone. A doorway has cells on both sides of the door, so from there both sides look open:
+    // the way then has to start where the player came from.
+    int in_closed_door(const Spot& feet, const std::vector<uint8_t>& closed) const;
     // The way from everywhere to one goal.
     struct Field {
         Spot goal;
@@ -104,6 +107,7 @@ struct Stage { int door; std::optional<Spot> fetch; };
 struct Keys {
     std::vector<uint8_t> openable;                 // for each door: can be opened now
     std::vector<std::vector<Spot>> key_places;     // for each door: places where something is that opens it, as far as the player may know
+    std::vector<std::optional<Spot>> from = {};    // for each door: it opens only from here, once this place can be reached
 };
 // Nothing: no way is known. Empty: the way is open.
 std::optional<std::vector<Stage>> order_of_doors(const WalkMap& map, const Spot& start, const Spot& goal, const WalkMap::Closed& closed, const Keys& keys);

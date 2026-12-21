@@ -58,6 +58,7 @@ bool Story::read_goals(const std::string& text) {
         else if (f[0] == "G" && f.size() == 4 && condition_of(f[3], when)) gates_[{f[1], f[2]}] = when;
         else if (f[0] == "S" && f.size() == 6) passages_.emplace(f[2], Passage{f[1], spot(3), spot(3), '*'});
         else if (f[0] == "R" && f.size() == 11 && condition_of(f[10], when)) passages_.emplace(f[6], Passage{f[1], spot(3), spot(7), f[2][0], when});
+        else if (f[0] == "H" && f.size() == 9) sides_[{f[1], f[2]}] = {spot(3), spot(6)};
         else if (f[0] == "D" && f.size() == 4 && id_of(f[3], a)) door_flags_[{f[1], f[2]}] = a;
         else if (f[0] == "K" && f.size() == 8 && id_of(f[7], a)) keys_.push_back({f[1], f[2][0], std::atoi(f[3].c_str()), spot(4), a});
         else return false;
@@ -147,6 +148,58 @@ bool Story::unlocked(const WalkMap& map, int door, const IsOn& on, const Held& h
     return f != door_flags_.end() && on(f->second);
 }
 
+std::optional<Spot> Story::opens_from(const std::string& area, int door) const {
+    const auto& d = maps_.at(area)->doors()[door];
+    const auto sides = sides_.find({area, d.name});
+    if (sides == sides_.end()) return std::nullopt;
+    for (const auto& o : d.openers) if (o.key == 2 || !o.items.empty()) return sides->second[o.side == 'B'];
+    return std::nullopt;
+}
+
+bool Story::wrong_side(const std::string& area, int door, const Spot& feet) const {
+    const auto from = opens_from(area, door);
+    if (!from) return false;
+    const auto& both = sides_.at({area, maps_.at(area)->doors()[door].name});
+    const Spot& other = both[distance(both[0], *from) < 0.01f];
+    return distance(other, feet) < distance(*from, feet);
+}
+
+// Items for locked doors in all areas: takes in whatever can be reached until the goal can be, then drops what was not needed.
+std::optional<Step> Story::key_first(const std::vector<std::string>& here, const Spot& feet, const std::vector<Target>& targets, char who,
+                                     const std::map<std::string, std::vector<uint8_t>>& closed, const Held& item_held, const IsOn& on) const {
+    std::set<int> wanted;
+    for (const auto& [area, shut] : closed) if (const auto map = maps_.find(area); map != maps_.end())
+        for (size_t d = 0; d < shut.size(); ++d) if (shut[d]) for (const auto& o : map->second->doors()[d].openers) for (const int item : o.items) if (!item_held(item)) wanted.insert(item);
+    std::map<int, std::vector<Target>> places;
+    for (const KeyPlace& k : keys_) if (wanted.count(k.item) && fits(k.who, who) && !on(k.taken)) places[k.item].push_back({k.area, k.who, k.at, Id{}});
+    const auto plan = [&](const std::vector<Target>& to, const std::vector<int>& extra) -> std::optional<Step> {
+        const Step s = next(here, feet, to, who, closed, [&](int item) { return item_held(item) || std::find(extra.begin(), extra.end(), item) != extra.end(); }, on, false);
+        const bool locked = s.kind == Step::None || (s.door != kNone && s.kind != Step::Door && s.kind != Step::Key);
+        return locked ? std::nullopt : std::optional(s);
+    };
+    std::vector<int> taken;
+    while (!plan(targets, taken)) {
+        const auto more = std::find_if(places.begin(), places.end(), [&](const auto& p) { return std::find(taken.begin(), taken.end(), p.first) == taken.end() && plan(p.second, taken); });
+        if (more == places.end()) return std::nullopt;
+        taken.push_back(more->first);
+    }
+    // What the goal needs, and what that needs in turn, latest first.
+    std::vector<int> needed = taken;
+    for (size_t i = needed.size(); i-- > 0;) {
+        std::vector<int> without = needed;
+        without.erase(without.begin() + static_cast<int>(i));
+        bool enough = plan(targets, without).has_value();
+        for (size_t k = i; enough && k < without.size(); ++k) enough = plan(places[without[k]], {without.begin(), without.begin() + static_cast<int>(k)}).has_value();
+        if (enough) needed = std::move(without);
+    }
+    if (needed.empty()) return std::nullopt;
+    auto fetch = plan(places[needed[0]], {});
+    if (!fetch) return std::nullopt;
+    fetch->for_key = true;
+    if (fetch->kind == Step::Goal) fetch->kind = Step::Key, fetch->item = needed[0];
+    return fetch;
+}
+
 Step Story::next(const std::vector<std::string>& found_here, const Spot& feet, const std::vector<Target>& targets, char who,
                  const std::map<std::string, std::vector<uint8_t>>& closed, const std::function<bool(int)>& item_held, const IsOn& on, bool look_for_keys) const {
     // Where two areas touch, the mesh of the other one may begin a step farther on: it counts as here too. Otherwise the plan turns back at the crossing.
@@ -155,15 +208,46 @@ Step Story::next(const std::vector<std::string>& found_here, const Spot& feet, c
     for (const auto& [to, p] : passages_)
         if (!is_ride(p) && maps_.count(to) && fits(p.who, who) && flat(p.leave, feet) < 1.6f && std::abs(p.leave.y - feet.y) < 1.5f && std::find(found_here.begin(), found_here.end(), p.from) != found_here.end() &&
             std::find(here.begin(), here.end(), to) == here.end() && maps_.at(to)->cell_under(feet) != kNone) here.push_back(to);
-    // A door whose key is carried is no obstacle. The step then leads to the door first, because it has to be opened there.
-    const auto key_held = [&](const std::string& area, size_t door) {
-        for (const auto& opener : maps_.at(area)->doors()[door].openers) for (const int item : opener.items) if (item_held(item)) return true;
-        return false;
+    // A door whose key is carried, or that opens by hand, is no obstacle. The step then leads to the door first, because it has to be opened
+    // there. But some open from one side only: they stay shut until that side can be reached.
+    const auto by_hand = [&](const std::string& area, size_t door) {
+        const auto& openers = maps_.at(area)->doors()[door].openers;
+        return std::any_of(openers.begin(), openers.end(), [](const auto& o) { return o.key == 2; });
     };
+    std::map<std::string, std::vector<uint8_t>> opens;
+    for (const auto& [area, shut_now] : closed) {
+        if (!maps_.count(area)) continue;
+        const WalkMap& map = *maps_.at(area);
+        std::vector<uint8_t>& can = opens[area];
+        can.assign(shut_now.size(), 0);
+        std::vector<std::pair<size_t, int>> sided;  // door, and the cell it opens from
+        const bool known = std::find(here.begin(), here.end(), area) != here.end();  // elsewhere the side is not known: hope for the best
+        for (size_t d = 0; d < shut_now.size(); ++d) {
+            if (!shut_now[d]) continue;
+            const auto& openers = map.doors()[d].openers;
+            const bool able = by_hand(area, d) || std::any_of(openers.begin(), openers.end(), [&](const auto& o) { return std::any_of(o.items.begin(), o.items.end(), item_held); });
+            if (!able) continue;
+            const auto from = known ? opens_from(area, static_cast<int>(d)) : std::nullopt;
+            if (from) sided.emplace_back(d, map.cell_at(*from)); else can[d] = 1;
+        }
+        for (bool more = !sided.empty(); more;) {
+            more = false;
+            WalkMap::Closed now{shut_now, {}, false};
+            for (size_t d = 0; d < can.size(); ++d) if (can[d]) now.doors[d] = 0;
+            const auto reach = map.reach(feet, now);
+            for (const auto& [d, cell] : sided) {
+                if (can[d] || cell == kNone || !reach.cells[cell]) continue;
+                // The shortest way must come to the side that opens first, or it would lead to the shut side.
+                const auto& both = sides_.at({area, map.doors()[d].name});
+                const Spot from = *opens_from(area, static_cast<int>(d)), other = both[distance(both[0], from) < 0.01f];
+                if (map.metres(map.field(from, now), feet) < map.metres(map.field(other, now), feet)) can[d] = 1, more = true;
+            }
+        }
+    }
     const auto shut = [&](const std::string& area, bool through) {
         WalkMap::Closed c;
         if (const auto at = closed.find(area); at != closed.end()) c.doors = at->second;
-        for (size_t d = 0; d < c.doors.size(); ++d) if (c.doors[d] && key_held(area, d)) c.doors[d] = 0;
+        for (size_t d = 0; d < c.doors.size(); ++d) if (c.doors[d] && opens.at(area)[d]) c.doors[d] = 0;
         c.through = through;
         return c;
     };
@@ -216,7 +300,11 @@ Step Story::next(const std::vector<std::string>& found_here, const Spot& feet, c
         const WalkMap& map = *maps_.at(step.area);
         const auto way = map.way(map.field(step.at, shut(step.area, false)), feet);
         if (way.found) for (const int d : way.doors)
-            if (static_cast<size_t>(d) < really->second.size() && really->second[d] && d != step.door) return Step{Step::Door, step.area, map.doors()[d].at, d, 0};
+            if (static_cast<size_t>(d) < really->second.size() && really->second[d] && d != step.door) {
+                Step first{Step::Door, step.area, map.doors()[d].at, d, 0};
+                first.by_hand = by_hand(step.area, d);
+                return first;
+            }
         return step;
     };
     for (const bool through : {false, true}) {
@@ -237,47 +325,31 @@ Step Story::next(const std::vector<std::string>& found_here, const Spot& feet, c
         // Something locked lies between. In this area: what has to be fetched and opened first?
         const WalkMap& map = *maps_.at(best.area);
         const auto doors = shut(best.area, false);
-        const auto plan = [&](bool by_hand) {
-            Keys keys{std::vector<uint8_t>(map.doors().size(), 0), std::vector<std::vector<Spot>>(map.doors().size())};
-            for (size_t d = 0; d < map.doors().size(); ++d)
-                for (const auto& opener : map.doors()[d].openers) {
-                    if (opener.key == 2 && by_hand) keys.openable[d] = 1;
-                    for (const int item : opener.items) {
-                        if (item_held(item)) keys.openable[d] = 1;
-                        for (const KeyPlace& k : keys_) if (k.item == item && k.area == best.area && fits(k.who, who) && !on(k.taken)) keys.key_places[d].push_back(k.at);
-                    }
+        Keys keys{std::vector<uint8_t>(map.doors().size(), 0), std::vector<std::vector<Spot>>(map.doors().size()), std::vector<std::optional<Spot>>(map.doors().size())};
+        for (size_t d = 0; d < map.doors().size(); ++d) {
+            keys.from[d] = opens_from(best.area, static_cast<int>(d));
+            for (const auto& opener : map.doors()[d].openers) {
+                if (opener.key == 2) keys.openable[d] = 1;
+                for (const int item : opener.items) {
+                    if (item_held(item)) keys.openable[d] = 1;
+                    for (const KeyPlace& k : keys_) if (k.item == item && k.area == best.area && fits(k.who, who) && !on(k.taken)) keys.key_places[d].push_back(k.at);
                 }
-            return order_of_doors(map, feet, best.at, doors, keys);
-        };
-        // Doors that open by hand from one side only come last: the map does not say which side it is, and it may be the far one.
-        auto order = plan(false);
-        const bool by_hand = !order;
-        if (by_hand) order = plan(true);
+            }
+        }
+        const auto order = order_of_doors(map, feet, best.at, doors, keys);
         if (!order || order->empty()) {  // the guide leads up to the door and says what it needs
             const auto way = map.way(map.field(best.at, shut(best.area, true)), feet);
             for (const int d : way.doors) if (static_cast<size_t>(d) < doors.doors.size() && doors.doors[d]) { best.door = d; break; }
+            if (look_for_keys) if (const auto fetch = key_first(found_here, feet, targets, who, closed, item_held, on)) return *fetch;
             // Nothing locked on the way to a crossing: the lock lies beyond it, in another area. Leading there as "next area" took the player
             // to a locked door (test 33); no way is the honest answer.
             if (best.door == kNone && best.kind == Step::Passage) return {};
-            if (best.door == kNone || !look_for_keys) return best;
-            // The item for it may lie in another area.
-            std::vector<Target> wanted;
-            for (const auto& opener : map.doors()[best.door].openers)
-                for (const int item : opener.items) for (const KeyPlace& k : keys_) if (k.item == item && !item_held(item) && fits(k.who, who) && !on(k.taken)) wanted.push_back({k.area, k.who, k.at, Id{}});
-            if (wanted.empty()) return best;
-            Step fetch = next(found_here, feet, wanted, who, closed, item_held, on, false);
-            if (fetch.kind == Step::None || fetch.door != kNone) return best;  // that way is locked as well
-            fetch.for_key = true;
-            if (fetch.kind == Step::Goal) {
-                fetch.kind = Step::Key;
-                for (const KeyPlace& k : keys_) if (distance(k.at, fetch.at) < 0.01f) fetch.item = k.item;
-            }
-            return fetch;
+            return best;
         }
         const Stage& first = order->front();
         best.door = first.door;
         best.ride = false;
-        if (!first.fetch) { best.kind = Step::Door, best.at = map.doors()[first.door].at, best.by_hand = by_hand; return by_its_doors(best); }
+        if (!first.fetch) { best.kind = Step::Door, best.at = map.doors()[first.door].at, best.by_hand = by_hand(best.area, first.door); return by_its_doors(best); }
         best.kind = Step::Key, best.at = *first.fetch;
         for (const KeyPlace& k : keys_) if (distance(k.at, best.at) < 0.01f) best.item = k.item;
         return by_its_doors(best);

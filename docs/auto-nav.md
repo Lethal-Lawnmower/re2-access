@@ -62,3 +62,31 @@ What came of it:
 | longest plan | 405 ms, on its own thread |
 
 Most likely wrong in play: tasks whose order or end was inferred (marked in `tools/story`), where to stand at a few devices, the state of shutters at the start of one puzzle room, whether `hasSm..` flags stay on after an item is used. Shelves to push have no flag and are only mentioned in the words of the next task. Chases and fights: only the place to reach, no help with timing.
+
+## Check of the whole story for gaps, 2026-12-21 (files, simulation and the user's saved state; not played)
+
+Asked for by the user. Why the earlier trials missed gaps: `walker_trial` opened every locked door its walker stood before, and since the fix of test 33 it ticked off tasks unwalked while a part waited on the items (most of one objective, for both characters). Both are fixed; a goal behind a locked door is now reported. New private tools (`private/audit`): a random trial that does the open parts in any order and asks for the way from random places the player can get to, a check of the route against the collision, and a list of everything scenes add to or take from the floor.
+
+Fixed for test 35:
+
+| Gap | Now |
+|---|---|
+| Doors that open from one side only: the side was not known, so the way could lead to the shut side | Sides from the door objects (`H` lines in `goals.txt`). Such a door counts as openable when its opening side is reached first; the words say "by hand from this side" or "from the other side only" |
+| Standing in the doorway of a locked door, both sides looked open | The way starts where the player stepped into the doorway |
+| A key in another area for a door beyond a crossing gave "no way" (since test 34) | `Story::key_first` looks for the items in all areas and takes in chains of keys |
+| Locks that work the other way round (locked while a flag is on) were ignored | Six doors found and gated; confirmed by two of them in the play logs |
+| Parts of the mesh that the game itself switches off (`AIMapApplyer`): broken floor above the library, a wall, a cell block shutter | Barriers with the game's own flags |
+| Plants in the laboratory that wither in a scene | Barrier |
+| The terrace ladder breaks under Leon | Ladder shut and jump down open from then on |
+| The way of objective 11 between the east stairs and the clock | Tasks: crank shutter, gear, water pipes, key, lever, handle, library shelves; for Claire the ones she needs |
+
+Checked: every drop on the map belongs to a jump place of the game (one that did not was removed) and the ledges match the marks in the collision. The slits between mesh pieces that were looked at have walls between them or lead nowhere.
+
+| Trial after the changes | Result |
+|---|---|
+| `walker_trial`, both characters | silent 2, no way 0 (the two are scenes the trial does not start), one goal behind a locked door in the first area, which the user has played |
+| random trial, 14 runs per character | station: no dead end from any place. Later: only spots without a way for the player (walled basins), and the plug puzzle, which the trial does not solve |
+| the user's saved state of test 33 | an open way at each step up to the clock |
+| planning time | at worst 1.6 s, only when something is locked; on its own thread |
+
+Not proved: that the inferred ends of tasks hold in play, where to stand at the new devices, and that the ladder scene leaves the player on the terrace. Two shelves are only led to; the puzzle itself stays the player's.

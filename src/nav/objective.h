@@ -30,7 +30,7 @@ struct Step {
     int door = kNone;                                              // the locked door it is about, in that map
     int item = 0;                                                  // Key: what to fetch
     bool ride = false;                                             // Passage: a lift or a scene takes the player over; something has to be done there
-    bool by_hand = false;                                          // Door: opens by hand, but from one side only, and which one is not known
+    bool by_hand = false;                                          // Door: opens by hand, without an item
     std::string words = {};                                        // Goal: what is there, if known
     bool for_key = false;                                          // Passage: on the way to an item for a locked door
 };
@@ -59,12 +59,17 @@ public:
     std::vector<uint8_t> locked(const WalkMap& map, const IsOn& on, const Held& held) const;
     // The flag of the door's lock says it was opened. False for doors without a flag.
     bool unlocked(const WalkMap& map, int door, const IsOn& on, const Held& held) const;
+    // Does the player stand on the side of a door from which it cannot be opened?
+    bool wrong_side(const std::string& area, int door, const Spot& feet) const;
     // Where to go first. `here`: the areas the player can be in. `closed`: locked doors of each area.
     // `item_held`: the player carries it. Takes some milliseconds: not for every picture.
     Step next(const std::vector<std::string>& here, const Spot& feet, const std::vector<Target>& targets, char who,
               const std::map<std::string, std::vector<uint8_t>>& closed, const std::function<bool(int)>& item_held, const IsOn& on, bool look_for_keys = true) const;
 
 private:
+    // The first step towards an item without which no way leads to the targets.
+    std::optional<Step> key_first(const std::vector<std::string>& here, const Spot& feet, const std::vector<Target>& targets, char who,
+                                  const std::map<std::string, std::vector<uint8_t>>& closed, const Held& item_held, const IsOn& on) const;
     struct Passage { std::string from; Spot leave, arrive; char who; Condition open = {}; };  // by the area one arrives in
     std::map<std::string, std::shared_ptr<const WalkMap>> maps_;
     std::vector<Objective> objectives_;
@@ -72,6 +77,9 @@ private:
     std::map<std::pair<std::string, std::string>, Id> door_flags_;
     std::map<std::pair<std::string, std::string>, Condition> gates_;  // shutters and the like: open while this is true
     std::vector<KeyPlace> keys_;
+    // Where a door has to be opened from, if its two sides differ.
+    std::optional<Spot> opens_from(const std::string& area, int door) const;
+    std::map<std::pair<std::string, std::string>, std::array<Spot, 2>> sides_;  // places beside such doors, side A and side B
 };
 
 }  // namespace re2a::nav

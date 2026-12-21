@@ -7,6 +7,7 @@
 #include <map>
 
 #include "nav/guide.h"
+#include "nav/objective.h"
 #include "nav/walk_map.h"
 using namespace re2a::nav;
 
@@ -113,6 +114,33 @@ int main() {
         order = order_of_doors(*map, start, right, {{0, 1}, {}, false}, {});
         CHECK(order && order->empty());
         CHECK(map->way(map->field(start, both), {3.5f, 0, 0.5f}).found);  // out of a closed door one may walk
+        CHECK(map->in_closed_door({3.5f, 0, 0.5f}, both.doors) == 0 && map->in_closed_door(start, both.doors) == kNone && map->in_closed_door({3.5f, 0, 0.5f}, {0, 1}) == kNone);
+        {   // but standing in its doorway, the guide does not lead out on the far side
+            Guide guide([](const std::string&, bool) {}, [](Noise, const Spot&) {});
+            guide.set_map(std::make_shared<const WalkMap>(*map));
+            guide.set_closed({1, 1});
+            guide.start({"g", "Statue", right}, 1000);
+            guide.tick({true, {2.5f, 0, 0.5f}, 0, false}, 1050);
+            guide.tick({true, {3.4f, 0, 0.5f}, 0, false}, 1100);
+            CHECK(guide.on() && guide.way().doors == std::vector<int>{0});
+        }
+        {   // the same in the plan: with its key, door a is led to from side A; from side B it stays locked
+            const auto id = [](char c) { return std::string(32, c); };
+            const auto goals = "O\t" + id('1') + "\t" + id('2') + "\nP\t" + id('3') + "\nT\ttest\t*\t6.5\t0\t0.5\t-\nG\ttest\ta\t-\nH\ttest\ta\t2.5\t0\t0.5\t4.5\t0\t0.5\n";
+            Story story;
+            CHECK(story.read_goals(goals));
+            story.add_map(std::make_shared<const WalkMap>(*map));
+            const auto held = [](int item) { return item == 7; };
+            const auto on = [](const Id&) { return false; };
+            const std::map<std::string, std::vector<uint8_t>> closed{{"test", {1, 0}}};
+            const Step there = story.next({"test"}, start, {{"test", '*', right, Id{}}}, 'L', closed, held, on);
+            CHECK(there.kind == Step::Door && there.door == 0 && !story.wrong_side("test", 0, start));
+            const Step back = story.next({"test"}, right, {{"test", '*', start, Id{}}}, 'L', closed, held, on);
+            CHECK(back.kind == Step::Goal && back.door == 0 && story.wrong_side("test", 0, right));
+        }
+        // A door that opens from its far side only cannot be opened from here, even if its bolt could be moved.
+        CHECK(!order_of_doors(*map, start, right, both, {{1, 0}, {}, {Spot{4.5f, 0, 0.5f}, std::nullopt}}));
+        CHECK(order_of_doors(*map, start, right, both, {{1, 0}, {}, {Spot{2.5f, 0, 0.5f}, std::nullopt}}));
     }
     {   // a drop goes one way, a bump makes the other way better
         const auto map = WalkMap::read(drawn({"..#.."}, {{3, 4, 2, -1, -1}}));

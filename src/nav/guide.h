@@ -56,6 +56,7 @@ public:
 private:
     void plan();
     bool follow();
+    Spot start_of_way();                                       // the player, or where they stepped into a closed doorway
     Spot beacon() const;
     void announce(bool first);
     void notice_ahead();
@@ -79,6 +80,7 @@ private:
     uint32_t beep_at_ = 0, still_since_ = 0, lost_since_ = 0, blocked_at_ = 0;
     std::string said_blocked_;
     Spot still_at_;
+    std::optional<Spot> clear_;                                // last place outside closed doors
     std::optional<Spot> crossing_;                             // the far end of a passage without floor in the map that begins here
 };
 

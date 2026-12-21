@@ -135,6 +135,7 @@ BARRIERS = [
     (LAB, "Door", (-32.31, 0, 18.66), 0.4, LEVEL_2, ((-28.5, 0, 17.0), (-36.0, 0, 20.5))),
     (LAB, "Door", (-54.29, 0, 25.64), 0.3, with_power(LEVEL_2, POWER_WEST), ((-50.0, 0, 25.0), (-58.0, 0, 25.8))),
     (LAB, "Door", (-106.14, 0, 25.77), 0.3, LEVEL_2, ((-102.4, 0, 25.8), (-112.0, 0, 26.0))),
+    (LAB, "Plants", (61.0, -1.15, 26.35), 0.45, "CF707_End", ((61.5, -1.1, 28.3), (61.4, -1.1, 24.6))),  # sm48_607, withers in the scene
     # The bridges of the middle: the mesh has them as if they were always out
     (LAB, "Bridge", (0, -0.65, -18.8), 1.0, "SceFlag_8_1_000_isBridgeNorth", ((0, 0, -31.7), (0, 0, -7.9))),
     (LAB, "Bridge", (16.7, -0.7, 9.8), 1.0, "SceFlag_8_1_001_isBridgeTArea", ((0.6, 0, 5.0), (30.9, 0, 18.2))),

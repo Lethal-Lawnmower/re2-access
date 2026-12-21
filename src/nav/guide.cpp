@@ -12,6 +12,7 @@ constexpr float kArrived = 1.0f;
 constexpr float kNotice = 5.0f;           // doors, ladders and drops are told this far ahead
 constexpr float kFarOff = 6.0f;           // strayed so far, arriving is worth words again
 constexpr float kSameFloor = 1.5f;
+constexpr float kDoorway = 3;             // a doorway is no deeper
 constexpr uint32_t kStuck = 1500;         // pushing and standing for so long
 constexpr size_t kMostBumps = 6;
 constexpr uint32_t kLost = 4000;          // off the map for so long before it is said: lifts and scenes pass through places without floor
@@ -102,16 +103,23 @@ void Guide::plan() {
     stale_ = false;
     closed_.through = false;
     field_ = map_->field(goal_.at, closed_);
-    behind_ = map_->metres(field_, live_.feet) >= kNoWay;
+    behind_ = map_->metres(field_, start_of_way()) >= kNoWay;
     if (!behind_) return;
     closed_.through = true;
     field_ = map_->field(goal_.at, closed_);
     closed_.through = false;
 }
 
+Spot Guide::start_of_way() {
+    const int door = map_->in_closed_door(live_.feet, closed_.doors), goal = map_->cell_at(goal_.at);
+    if (door == kNone) clear_ = live_.feet;
+    else if (clear_ && distance(*clear_, live_.feet) < kDoorway && (goal == kNone || map_->door_of(goal) != door)) return *clear_;
+    return live_.feet;
+}
+
 bool Guide::follow() {
-    way_ = map_->way(field_, live_.feet);
-    if (!way_.found && !behind_) { plan(); way_ = map_->way(field_, live_.feet); }  // left the part of the map the plan was for
+    way_ = map_->way(field_, start_of_way());
+    if (!way_.found && !behind_) { plan(); way_ = map_->way(field_, start_of_way()); }  // left the part of the map the plan was for
     return way_.found;
 }
 
