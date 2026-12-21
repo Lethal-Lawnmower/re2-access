@@ -35,7 +35,7 @@ All types start with `app.ropeway.`.
 | Number keys | `gui.GimmickNumberLockGuiBehavior` | `_Cursor`, `_UserInput`, `canPushKey`, state | key, key missing, what is entered, result |
 | Keys with signs | `gui.GimmickNumberLockHothouseGuiBehavior2` | `getCurButton`, `_NumInputed`, `_NumCur`, `get_Routine` | the drawn sign, row and column, how many entered, result |
 | Power panel | `gimmick.action.GimmickCircuitPuzzle` | `_CursorPos`, `Panels`, `Goals`, `_GoalLightPow` | shape, open sides, lit colour, row and column, goal lights |
-| Switchboard | `gimmick.action.GimmickElectricTransformer` | `_Cursor`, switches, `SwitchParam` | switch on or off, both gauges (they end at 10) |
+| Switchboard | `gimmick.action.GimmickElectricTransformer` | `_Cursor`, switches, `SwitchParam` | switch on or off, both gauges from 0 to 10 with the red zones drawn on them |
 | Dispenser | `gimmick.action.GimmickMedicineMachine` | `_CurCursor`, points, levels, sizes, `_CorrectLevel` (a line on the glass) | button, three tubes from the left, the line |
 | Picture blocks | `gimmick.action.GimmickWordBlock` | `_CurrentIndex`, `_HaveBlock`, `getBlockByIndex` | half shapes at both edges, place, holding |
 | Bookshelves | `gimmick.action.GimmickMobileBookShelf` | `Shelves[].PositionNum`, `PlayerHoldID` | shelf held, all places |
@@ -58,7 +58,6 @@ framework has no call for them. The length is compared with the one the array gi
 - Name: `GimmickIconMessenger.GimmickDispKey` is the name of a text (`Mes_Sys_MapGimmick_...`), the one the map uses. Unused
   texts are dropped. Numbered ones are doors that name their key, and one names a person; both are left out on purpose.
 - State: switch on or off, plug in a socket or empty, medallions in the statue, size of the gears on both axles.
-  Which plug is in a socket is not said: the object names would give away more than the shape does.
 - Sign on the screen: `gui.FloatIconBehavior.get_ButtonTypeValue` gives "hold <button>" or "cannot be used now".
   It is in `Reach::prompt`; empty means a plain press.
 - Being grabbed: ui2005 (defence item: its own texts), ui2006 (struggle: a picture, so "Tap <button>"), ui2007 (finish).
@@ -66,33 +65,36 @@ framework has no call for them. The length is compared with the one the array gi
 - Documents: the page is known by the game's own name of its text (`via.gui.message.getName`). Pages without any text are
   described from a table in `puzzle_words.cpp`.
 
-## Settled from the game's files, not yet in a run
+## Second pass, 2026-12-21: from the game's files and program, not yet in a run
 
-Openings and turning of the panel's tiles, order of its grid, rule of the gauges, buttons of the dispenser, edges of the
-blocks at turn 0, order of the tabs, rule of the lamps, plate of the trophy by mesh part, symbols on the wheels.
+Seven agents, reports with spoilers in `private/sweep2/`. Changed after it:
 
-## Inferred; the first run has to settle it
+- Switchboard: the red zones are said; no words before a switch is chosen (they cut off the heading). Power panel: lit lines before the first
+  branch were called dark; brightness instead of a colour that does not differ; lamps lit of how many. Number keys: every key had the wrong name.
+  Signal box: "fits" was also said at a mirrored place. Picture blocks: top and front of a block, and the shapes painted on the box. Bookshelves:
+  places, end of the rail, the gap above. Button box: the ring and its arrows. Spare key without a figure: a reader of its own.
+- Plug sockets: the printed label (from the drawn child, never from the field with the right plug), the plug in it, the place on the wall, the shutter
+  beside it. Full sockets are listed too.
+- Circuit breakers: their label. Hatch in the greenhouse: the signs on its label. Readers: the level. Laboratory doors: their plates. Automatic doors are listed.
+- EMF Visualizer: with or without power. Crane: name and place. Gas pipe in the tunnel: can be aimed at.
+- `src/writing.*`: writing on walls and boards, from the textures. Hints are said when they come into view, room signs are in the list under "Signs".
+- Pictures in documents 11, 12, 13, 55 and 57 were described wrongly or in part.
+
+## Open; the first run has to settle it
 
 | Question | Look for in the logs |
 |---|---|
-| Is a device in use exactly while `get_IsOccupied` or `checkJackedByThis` is true? | `probe.log`: `puzzle: <type>, <name>` at each device |
-| Colours of the panel's lines, colour of the goal drawing (not spoken) | `puzzle raw: power panel colour`, `power panel goals` |
-| Marks on the gauges of the switchboard (not spoken) | nothing is logged: needs a look at a picture of it |
-| Which tube stands left | `puzzle raw: dispenser` |
-| Order of turns 1 and 3 of the blocks | `puzzle raw: picture blocks` against a picture |
-| Shelf places start at 0 and at the left | `puzzle raw: bookshelves` |
-| Dials A and B are left and right; phases are equal when the waves lie on each other | speech against a picture |
+| How long is a device "occupied"? | `puzzle: <type>, <name>`, `puzzle raw: switchboard` |
+| Is the drawn label found by its mesh? | `surroundings: ... shows ...`, `no label read at` |
+| Is the allowance for the thing in front of a writing right? | `writing: n hidden, wall ... metres before it` |
+| Dials A and B are left and right; lamp i of the button box | speech against a picture |
 | A spot in the detail view means the underside of the trophy | `puzzle raw: trophy` |
-| Both timers count down in seconds | `puzzle raw: charge timer`, speech |
-| `_OldDisp` means "shown by the visualizer" | `puzzle raw: wiring` |
-| `countMedal` counts those in the statue, not those carried | speech at the statue |
+| Does the play clock go back when a save is loaded? | `taken items: clock` |
 | The struggle prompt is a repeated press | a fight |
-| `Mes_File_n_m`: m is the page shown | `screens.txt`: `file page` |
 
 ## Still silent
 
 - The second fight against G with the crane, and the panel of the cooling system.
 - That an item was refused by a device, and slots that cannot be combined: no field was found that says so for certain.
-- Which plug is in a socket, as described above.
-- Writing and drawings on walls and boards in the rooms.
+- Claire in the orphanage: which way the light of the pursuer points, and whether the child is under the table.
 - The lock and unlock buttons of the car key.

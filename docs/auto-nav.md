@@ -90,3 +90,12 @@ Checked: every drop on the map belongs to a jump place of the game (one that did
 | planning time | at worst 1.6 s, only when something is locked; on its own thread |
 
 Not proved: that the inferred ends of tasks hold in play, where to stand at the new devices, and that the ladder scene leaves the player on the terrace. Two shelves are only led to; the puzzle itself stays the player's.
+
+### Second pass the same day (seven agents, reports in `private/sweep2/`)
+
+- **"Has item" flags mean "carried now".** They go off when an item is used, combined or stored (program code and play logs). The tables had taken them for "picked up once", so the guide would have led back to empty places, worst in the clock tower. The mod now remembers itself what was picked up (`src/taken_items.*`, file `re2_access/taken.txt`, tied to the game's play clock so that loading an earlier save takes it back). `make_goals.py` gives such conditions ids of their own.
+- **`walker_trial` had skipped parts**; see above. The random trial and the strict one now also play what scenes do (ladder, fall, car).
+- **Review of the new code**: a barrier the player stood in was offered as "can be opened"; the place before a doorway was looked at too seldom; doors known to one of two overlapping maps were walked round through the other (now both know them); a door seen open beat a lock that closed later; hints were not said again after loading. Fixed. Planning keeps its fields: about a third of the time.
+- **Sewers and companion part**: two hacks were missing, one finished task opened again; the plug puzzle was called done too early. **Laboratory**: the east bridge when the objective begins by the west reader. **Orphanage**: a key that can only be taken at one moment.
+- Not done: an item that lies in the item box is not named as such; the guide goes on to the place where it is needed.
+

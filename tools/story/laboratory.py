@@ -26,6 +26,9 @@ COMBINE = "look at your items, two of them can be combined"
 READER = "wristband reader with a lever"
 QUIET = (None, None)                                           # nothing to walk to
 
+# The objective also begins when the player only walks past the west reader; then this bridge is still in.
+EAST_BRIDGE = ("*", LAB, (4.25, 0.78, 9.01), "SceFlag_8_1_001_isBridgeTArea", READER)
+
 TASKS = {
     # Objective 22: raise the wristband to level 1 ...
     "PurposeFlag_200_a0": [
@@ -42,14 +45,17 @@ TASKS = {
     ],
     # Objective 23: three parts that are open together; the nearest first step counts
     "PurposeFlag_210_a0": [
+        EAST_BRIDGE,
         ("*", LAB, (64.23, -0.02, 9.86), "hasSm73_414|" + FILLED, "machine with an item"),
     ],
     "PurposeFlag_210_a1": [
+        EAST_BRIDGE,
         ("*", LAB, (58.46, -0.02, 7.63), "SceFlag_8_1_108|" + FILLED, "control panel"),        # one code of the panel: power
         ("*", LAB, (64.23, -0.02, 9.86), "hasSm73_414|" + FILLED, "machine with an item"),
         ("*", LAB, (71.88, -2.6, 9.21), FILLED, "machine to fill the item"),
     ],
     "PurposeFlag_210_a2": [
+        EAST_BRIDGE,
         ("*", LAB, (58.46, -0.02, 7.63), "SceFlag_8_1_107|" + COOLED, "control panel"),        # the other code: the ladder
         ("*", LAB, (40.33, 1.21, 36.55), "hasSm73_424|" + POWER_EAST, "item"),                                 # inferred: "_1st" is its place in the first scenario
         ("*", LAB, (92.67, -7.68, 35.58), POWER_EAST, "switchbox"),

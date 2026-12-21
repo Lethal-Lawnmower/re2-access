@@ -38,8 +38,9 @@ View view(const Wheels& lock);
 struct Dial { int number = 0; bool resetting = false, opened = false, refused = false; };
 View view(const Dial& dial);
 
-// Keys with digits. `key`: 1 to 15, the game's order: 7 8 9, 4 5 6, 1 2 3, 0 left half, 0 right half, back, three parts of enter.
-struct Keypad { int key = 0; bool key_missing = false; std::vector<int> entered; bool opened = false, refused = false; };
+// Keys with digits. `key`: 0 to 14, the game's order: 7 8 9, 4 5 6, 1 2 3, 0 left half, 0 right half, back, three parts of enter.
+// `gone`: digits whose key is missing, which is seen at once.
+struct Keypad { int key = -1; bool key_missing = false; std::vector<int> gone = {}; std::vector<int> entered; bool opened = false, refused = false; };
 View view(const Keypad& pad);
 
 // Keys with drawn signs. `key`: 0 to 9 the signs, 10 back, 11 enter.
@@ -49,17 +50,15 @@ View view(const SignPad& pad);
 
 // The panel of turning tiles. Sides: 0 up, 1 right, 2 down, 3 left.
 enum class Tile { none, straight, corner, two_corners, cross, branch, generator };
-inline constexpr const char* kLit = "?";
 struct Circuit {
     int cursor = 0;                        // 0 to 15, row by row
     Tile tile = Tile::none;
     int turned = 0;                        // quarter turns clockwise
-    std::array<std::string, 4> lit{};      // the colour of each of the tile's lines; empty: dark, kLit: colour unknown
-    int goal_lights = 0;                   // how many of the goal's three lights burn
+    std::array<int, 4> lit{};              // the current in each of the tile's lines, the game's ColorType; 0: dark
+    int goal_lights = 0, goal_lamps = 0;   // how many of the goal's lamps burn, and how many it has
     std::vector<int> goal_rows;            // rows whose line leads out to the goal, from 0
 };
-std::string tile_words(Tile tile, int turned, const std::array<std::string, 4>& lit);
-std::string colour_word(int red, int green, int blue);  // as drawn, 0 to 255; empty: black
+std::string tile_words(Tile tile, int turned, const std::array<int, 4>& lit);
 View view(const Circuit& panel);
 
 // Switches with two gauges.
@@ -76,8 +75,8 @@ struct Blocks { int place = -1; bool held = false; std::array<Block, 4> blocks{}
 std::string block_edges(const Block& block);  // what its side to the player shows
 View view(const Blocks& blocks);
 
-// Bookshelves on rails. place: from 0, the left end.
-struct Shelves { int held = -1; std::vector<int> places; };
+// Bookshelves on a rail. place: from 0, the left end.
+struct Shelves { int held = -1; std::vector<int> places; std::vector<bool> no_handle = {}; };
 View view(const Shelves& shelves);
 
 // The box with eight buttons and a ring of lamps.
@@ -90,6 +89,8 @@ View view(const Signal& signal);
 
 // The four signs on the plate under the trophy. plate 0 or 1, as built into its model.
 std::string trophy_plate(int plate);
+// The four signs on the closed hatch of the greenhouse. label 0 or 1, as built into its model.
+std::string hatch_label(int label);
 // A page of a document that is only a picture. Empty: it has text, or is not known.
 std::string file_picture(int file, int page);
 

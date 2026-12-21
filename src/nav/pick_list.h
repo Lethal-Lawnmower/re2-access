@@ -10,7 +10,7 @@
 
 namespace re2a::nav {
 
-enum class Group { Objectives, Items, Collectibles, Doors, Objects, Count };
+enum class Group { Objectives, Items, Collectibles, Doors, Objects, Signs, Count };
 struct Seen { std::string id; Group group; std::string name; Spot at; float metres = kNoWay; bool placed = true; bool ladder = false; };  // metres on foot; kNoWay: none known. Not placed: nobody knows where
 
 class PickList {

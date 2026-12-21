@@ -30,10 +30,12 @@ KING = QUEEN + [
     ("*", SEWER, (-101.8, -57.0, -24.0), "hasSm73_116|!SceFlag_6_1_127", PUZZLE),            # only while its shutter stands open
     ("*", SEWER, IN_THE_ROUND_ROOM, "hasSm73_116", PUZZLE),
 ]
-BOTH_OUT = "item:134+item:95|SceFlag_6_1_176|SceFlag_6_1_146"                                # 176: a first plug was put into the chess door
+# In the hands, or both taken and none of them holds a shutter any more. Not flag 176: any plug put into the chess door sets it, also the Rook.
+BOTH_OUT = ("item:134+item:95|SceFlag_6_1_146|hasSm73_156+hasSm73_116"
+            "+!SceFlag_6_1_126+!SceFlag_6_1_127+!SceFlag_6_1_128+!SceFlag_6_1_129+!SceFlag_6_1_130")
 CHESS_DOOR = [
     ("*", SEWER, IN_THE_ROUND_ROOM, BOTH_OUT, PUZZLE),
-    ("*", SEWER, (-56.9, -49.2, -36.2), "SceFlag_6_1_146", "puzzle, plugs and door"),
+    ("*", SEWER, (-56.9, -49.2, -36.2), "SceFlag_6_1_146", "puzzle, plugs and door, a note hangs on the end wall"),
 ]
 
 TASKS = {
@@ -51,12 +53,15 @@ TASKS = {
         ("L", SEWER, (-6.1, -42.3, 18.4), "SceFlag_6_1_135", ""),
         ("L", SEWER, (-6.1, -42.3, 18.4), "SceFlag_6_1_123", "fan, power box on the wall"),
         ("L", SEWER, (-0.9, -38.3, 34.8), "SceFlag_6_1_124", "fan, power box on the wall"),
-        ("L", SEWER, (-13.2, -42.3, 36.5), "SceFlag_6_1_111", "lever"),
+        ("L", SEWER, (-13.2, -42.3, 36.5), "SceFlag_6_1_111|SceFlag_6_1_109|CF540_End", "lever"),
         ("L", SEWER, (-41.3, -45.2, 26.5), "SceFlag_6_1_109", "power box on the wall"),
         ("L", SEWER, (-29.9, -42.2, 18.0), "CF540_End", ""),                                  # up with the lift: a scene
-        ("L", SEWER, (-28.4, -42.3, 18.4), "SceFlag_6_1_110", "power box on the wall"),
+        # 110 goes off again when the switch box is turned to the fan, so later flags count as well
+        ("L", SEWER, (-28.9, -42.2, 5.5), "SceFlag_6_1_113|SceFlag_6_1_110|SceFlag_6_1_187", "power box on the wall"),
+        ("L", SEWER, (-28.4, -42.3, 17.0), "SceFlag_6_1_110|SceFlag_6_1_187", "switch box on the wall"),
         ("L", SEWER, (-28.9, -42.3, 17.2), "SceFlag_6_1_187", "lever"),
-        ("L", SEWER, (-42.8, -42.1, 19.1), "SceFlag_6_1_142", "fan, power box on the wall"),  # with a pursuer behind
+        ("L", SEWER, (-36.0, -42.3, 16.5), "SceFlag_6_1_184|SceFlag_6_1_142", "switch box on the wall behind you"),
+        ("L", SEWER, (-42.8, -42.1, 19.1), "SceFlag_6_1_142", "fan"),  # with a pursuer behind
         ("L", SEWER, (-43.8, -45.1, 18.7), "SceFlag_6_1_145", "jump down"),
         ("L", SEWER, (-49.3, -36.9, -9.5), "SceFlag_6_1_114", "lever"),
         ("L", SEWER, (-50.4, -44.0, 4.0), "hasSm73_430", "item"),
@@ -90,7 +95,7 @@ TASKS = {
         ("C", ORPHAN, (43.41, 4.66, -211.62), "SceFlag_5_1_235", "chest to open"),
         ("C", ORPHAN, (41.4, 1.0, -205.4), "SceFlag_5_1_001", "desk, on the way push the drawers and climb over"),
         ("C", ORPHAN, (56.7, 4.7, -212.9), "SceFlag_5_1_450", "bedroom, place to hide"),
-        ("C", ORPHAN, (52.7, 4.7, -207.5), "SceFlag_5_1_255|hasSm73_222", "table to hide under"),
+        ("C", ORPHAN, (52.7, 4.7, -207.5), "SceFlag_5_1_255+SndFlag_5_1_003|hasSm73_222", "table to hide under"),
         ("C", ORPHAN, (51.68, 4.67, -215.73), "hasSm73_222", "item"),
     ],
     # 18 Claire: the gate, then the way down; the sewers' mesh begins where a scene puts her
@@ -115,6 +120,7 @@ TARGETS = {
 BARRIERS = [
     # 14
     (SEWER, "Door", (-9.9, -42.3, 15.9), 0.1, "never", ((-11.9, -42.3, 15.9), (-7.9, -42.3, 15.9))),  # sm60_072, a wall in the game
+    (CROC, "Door", (-9.9, -42.3, 15.9), 0.1, "never", ((-11.9, -42.3, 15.9), (-7.9, -42.3, 15.9))),   # the same, in the mesh of the tunnel
     (SEWER, "Door", (-21.3, -42.2, 10.9), 0.1, "CF540_End", ((-21.3, -42.2, 8.9), (-21.3, -42.2, 12.9))),  # sm60_117, gone after the scene
     (SEWER, "Door", (-29.0, -42.3, 16.1), 0.2, "SceFlag_6_1_187", ((-29.0, -42.3, 14.6), (-29.0, -42.3, 17.6))),  # opens by itself with the lever
     (SEWER, "Shutter", (-50.4, -41.6, -4.3), 0.1, "SceFlag_6_1_114+!SceFlag_6_1_isAdaCaged|SceFlag_6_1_121", ((-50.4, -41.6, -6.3), (-50.4, -41.6, -2.3))),

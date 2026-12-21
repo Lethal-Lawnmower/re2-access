@@ -2,7 +2,7 @@
 """See story/__init__.py. Spoilers.
 
 Doors with two sides: side A is local +z of the door object, side B is -z (checked with two doors whose sides are known from the way they are used).
-"inferred" marks what the files do not say outright. A flag "hasSm.." is taken to be set when the item is picked up and to stay."""
+"inferred" marks what the files do not say outright. "hasSm.." means that the item was picked up once: the mod remembers it, as the game's flag of that name goes off again (see make_goals.py)."""
 
 LOOK = "look at your items, something can be examined or combined"
 
@@ -127,12 +127,13 @@ TASKS = {
         ("L", "rpd_b1", (37.93, -3.91, -6.24), "hasSm73_158|hasSm73_148", "item"),
         ("C", "rpd_b1", (33.67, -5.69, 3.10), "item:119|hasSm73_140", "drawer in the wall, item"),
         ("C", "rpd_b1", (-4.49, -5.69, -20.31), "SceFlag_3_1_506", "lever"),
-        ("C", "rpd", (11.65, 6.1, -2.85), "hasSm73_150|hasSm73_404", "item"),
-        ("C", None, None, "item:169|hasSm73_404", LOOK),                                                             # 150 holds 169: inferred from its model
+        ("C", "rpd", (11.65, 6.1, -2.85), "item:128|hasSm73_150|hasSm73_404", "item"),
+        ("C", None, None, "item:169|hasSm73_404|!item:128+hasSm73_150", LOOK),                                                             # 150 holds 169: inferred from its model
         ("C", "rpd", (18.1, 11.3, -5.28), "hasSm73_158|hasSm73_148", "item"),
         ("*", None, None, "PurposeFlag_100_a1", LOOK),                                                                     # 158 holds 148: inferred
     ],
     "PurposeFlag_105_p": [
+        ("*", None, None, "!item:135+!item:136", LOOK),                                                              # both parts still have to be opened; 100_a0 and _a1 end at the pick-up
         ("L", "rpd_b1", (-45.57, -3.28, 23.3), "SceFlag_3_1_117", "panel with lights beside a cell"),
         ("L", "rpd_b1", (-42.73, -4.92, 20.63), "SceFlag_3_1_106|PurposeFlag_105_p", "item"),
         ("C", "rpd", (15.78, 6.6, -8.68), "DoorFlag_2_1_102", "panel with lights beside a door"),

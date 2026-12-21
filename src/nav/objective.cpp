@@ -266,13 +266,15 @@ Step Story::next(const std::vector<std::string>& found_here, const Spot& feet, c
     const auto spread = [&](bool through) {
         std::map<std::string, std::vector<Place>> places;
         for (const Target& t : targets) if (maps_.count(t.area)) places[t.area].push_back({t.at, 0, Step::Goal, false, t.words});
+        std::map<std::pair<std::string, std::array<float, 3>>, WalkMap::Field> fields;  // the same places come again in every round
         for (int round = 0; round < 8; ++round) {
             auto more = places;
             for (const auto& [area, known] : places) {
                 const WalkMap& map = *maps_.at(area);
                 for (const Place& p : known) {
                     if (p.kind == Step::Passage && round == 0) continue;
-                    const auto field = map.field(p.at, shut(area, through));
+                    auto& field = fields[{area, {p.at.x, p.at.y, p.at.z}}];
+                    if (field.left.empty()) field = map.field(p.at, shut(area, through));
                     for (auto [s, end] = passages_.equal_range(area); s != end; ++s) {
                         if (!maps_.count(s->second.from) || !fits(s->second.who, who) || (!through && !s->second.open.empty() && !met(s->second.open, on, item_held))) continue;
                         if (!is_ride(s->second) && (beside_closed(area, s->second.arrive, through) || beside_closed(s->second.from, s->second.leave, through))) continue;
@@ -300,7 +302,7 @@ Step Story::next(const std::vector<std::string>& found_here, const Spot& feet, c
         const WalkMap& map = *maps_.at(step.area);
         const auto way = map.way(map.field(step.at, shut(step.area, false)), feet);
         if (way.found) for (const int d : way.doors)
-            if (static_cast<size_t>(d) < really->second.size() && really->second[d] && d != step.door) {
+            if (static_cast<size_t>(d) < really->second.size() && really->second[d] && d != step.door && opens.at(step.area)[d]) {
                 Step first{Step::Door, step.area, map.doors()[d].at, d, 0};
                 first.by_hand = by_hand(step.area, d);
                 return first;

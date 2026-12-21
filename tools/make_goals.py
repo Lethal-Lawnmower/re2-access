@@ -35,6 +35,10 @@ EXTRA_MODES = re.compile(r"level_[234]\d\d|developextra|rogue")
 root, rules, navi, out = map(pathlib.Path, sys.argv[1:5])
 data = json.loads(rules.read_text())
 ids = {name: id.bytes_le.hex() for id, name in flag_names((root / "natives/stm/sectionroot/userdata/ropewayglobalvariables.uvar.2").read_bytes()).items()}
+# The game's "hasSm.." flags only mean "carried now" and go off when the item is used, combined or stored. The tables mean "was picked up":
+# the mod remembers that itself (src/taken_items.h), asked for by an id of its own (taken_item in src/nav/objective.h).
+for number, name in data["numbers"]["gamemastering.Item.ID"].items():
+    if "hasS" + name[1:] in ids and int(number) > 0: ids["hasS" + name[1:]] = (b"taken\0" + bytes(8) + int(number).to_bytes(2, "little")).hex()
 objects = [o for o in data["objects"] if not EXTRA_MODES.search(o["scene"])]
 item_names = data["numbers"]["gamemastering.Item.ID"]
 
@@ -140,6 +144,7 @@ for a, b in TOUCHING:
 if lost := (set(TASKS) | set(TARGETS)) - used: raise SystemExit(f"parts that do not exist: {lost}")
 made = json.loads((navi.parent / "rides.json").read_text())  # written by make_maps.py
 rides = made["rides"]
+for a, d in made["twins"]: maps[a]["doors"].append(d)  # doors that the mesh of another area knows
 lines += ["\t".join(map(str, ("H", a, door, *p, *q))) for a, door, p, q in made["sides"]]
 lines += [f"G\t{a}\t{gate}\t{condition(open)}" for a, gate, open in made["gates"]]
 lines += [f"R\t{a}\t{w}\t" + "\t".join(f"{v:.2f}" for v in p) + f"\t{b}\t" + "\t".join(f"{v:.2f}" for v in q) + f"\t{condition(open)}" for a, p, b, q, w, open in rides]

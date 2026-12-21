@@ -5,7 +5,7 @@
 
 namespace re2a::nav {
 namespace {
-constexpr const char* kNames[] = {"Objectives", "Items", "Collectibles", "Doors", "Objects"};
+constexpr const char* kNames[] = {"Objectives", "Items", "Collectibles", "Doors", "Objects", "Signs"};
 constexpr int kGroups = static_cast<int>(Group::Count);
 constexpr uint32_t kHold = 250;  // ms
 }  // namespace

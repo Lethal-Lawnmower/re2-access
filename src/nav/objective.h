@@ -11,6 +11,12 @@
 namespace re2a::nav {
 
 using Id = std::array<uint8_t, 16>;
+// Some ids are no flag of the game but stand for "this item was picked up once" (make_goals.py writes them): "taken", then the number. 0: a flag.
+inline int taken_item(const Id& id) {
+    constexpr uint8_t kMark[] = {'t', 'a', 'k', 'e', 'n', 0};
+    for (int i = 0; i < 6; ++i) if (id[i] != kMark[i]) return 0;
+    return id[14] | id[15] << 8;
+}
 
 // Something about flags and items held: true if every term of one of the groups is true. Empty: never true.
 struct Term { bool item = false, negated = false; Id flag{}; int id = 0; };
@@ -59,6 +65,8 @@ public:
     std::vector<uint8_t> locked(const WalkMap& map, const IsOn& on, const Held& held) const;
     // The flag of the door's lock says it was opened. False for doors without a flag.
     bool unlocked(const WalkMap& map, int door, const IsOn& on, const Held& held) const;
+    // Is it a condition that opens and shuts this door, so that it can shut again?
+    bool has_gate(const WalkMap& map, int door) const { return gates_.count({map.name(), map.doors()[door].name}) != 0; }
     // Does the player stand on the side of a door from which it cannot be opened?
     bool wrong_side(const std::string& area, int door, const Spot& feet) const;
     // Where to go first. `here`: the areas the player can be in. `closed`: locked doors of each area.

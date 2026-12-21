@@ -6,7 +6,8 @@
 #include <vector>
 #include "nav/pick_list.h"
 namespace re2a::surroundings {
-void on_frame(const nav::Spot& feet, bool pushing);   // a small part each time
+// A small part each time. area: the map the player is on, empty: unknown. free: not in a scene or a menu.
+void on_frame(const nav::Spot& feet, bool pushing, const std::string& area, bool free);
 void forget();                          // another game was loaded
 std::vector<nav::Seen> landmarks_near(const nav::Spot& feet);  // typewriters and item boxes close by that were not seen yet
 void reveal(const std::string& id);

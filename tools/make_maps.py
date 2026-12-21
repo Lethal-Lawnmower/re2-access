@@ -145,10 +145,21 @@ def main():
     root = unpacked / "natives/stm"
     meshes = {f.stem: walk_files.AIMap(nav_map.aimap_file(root, f.stem).read_bytes(), types) for f in sorted(navi.glob("*.json"))}
     joined = joins.all_joins({n: nav_map.Area(n, m) for n, m in meshes.items()}, root, types)
+    # Where two meshes overlap, a door is known to one of them only and the way would lead round it through the other: it gets the door as well.
+    areas, found = {n: nav_map.Area(n, m) for n, m in meshes.items()}, {f.stem: json.loads(f.read_text()) for f in navi.glob("*.json")}
+    twins = []
+    for a, b in ((a, b) for a in areas for b in areas if a != b and joins.related(a, b)):
+        for d in found[a]["doors"]:
+            if any(e["name"] == d["name"] for e in found[b]["doors"]) or any(where == b and math.dist(at, d["at"]) < 1.5 for where, _, at, *_ in story.all_of("BARRIERS")): continue
+            mine = d["cells"] or [area_cell for away, area_cell in [areas[a].cell(d["at"])] if away <= nav_map.BODY]
+            cells = [c for c in range(len(areas[b].middle)) if any(abs(areas[b].middle[c][1] - areas[a].middle[m][1]) < 0.6 and
+                     (nav_map.inside(areas[b].middle[c], areas[a].corners[m]) or joins.nearest_one(areas[b], c, areas[a].middle[m]) < 0.05) for m in mine)]
+            if cells: twins.append((b, dict(d, cells=cells))), print(f"  {b}: knows {d['name']} of {a} too, {len(cells)} cells")
     sides = []  # of doors that open differently from each side
     for file in sorted(navi.glob("*.json")):
         aimap = meshes[file.stem]
-        made = json.loads(file.read_text())
+        made = found[file.stem]
+        made["doors"] += [d for where, d in twins if where == file.stem]
         data, links, doors = pack(file.stem, aimap, made, joined)
         area = nav_map.Area(file.stem, aimap)
         for door, a, b in joins.door_sides(root, types, area, file.stem, made["doors"]):
@@ -162,7 +173,7 @@ def main():
     areas = {n: nav_map.Area(n, m) for n, m in meshes.items()}
     rides = [(a, areas[a].middle[x], b, areas[b].middle[y], who, open) for _, a, x, b, y, both, who, open in joined if a != b]
     rides += [(b, areas[b].middle[y], a, areas[a].middle[x], who, open) for _, a, x, b, y, both, who, open in joined if a != b and both]
-    (navi.parent / "rides.json").write_text(json.dumps({"rides": rides, "gates": GATE_LINES, "sides": sides}))
+    (navi.parent / "rides.json").write_text(json.dumps({"rides": rides, "gates": GATE_LINES, "sides": sides, "twins": twins}))
     print(len(rides), "joins between areas")
 
 

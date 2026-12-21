@@ -7,7 +7,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 add_library(re2_access SHARED src/probe.cpp src/announcer.cpp src/button_names.cpp src/startup_pictures.cpp src/subtitles.cpp src/pad_kind.cpp src/play_file.cpp src/play_log.cpp src/play_hits.cpp src/play_story.cpp src/rays.cpp src/game.cpp src/screen_reader.cpp src/speech.cpp src/log.cpp
-  src/nav/walk_map.cpp src/nav/guide.cpp src/nav/objective.cpp src/nav/pick_list.cpp src/auto_nav.cpp src/surroundings.cpp src/test_mode.cpp src/enemies.cpp src/heartbeat.cpp src/aim_feel.cpp src/sound/height_hum.cpp src/line_reader.cpp src/touch.cpp src/aim_touch.cpp src/puzzles.cpp src/puzzle_words.cpp src/watch.cpp src/wait_words.cpp src/pad_input.cpp src/option_page.cpp src/settings.cpp src/sound/audio.cpp src/sound/spatial_sound.cpp src/sound/wav.cpp)
+  src/nav/walk_map.cpp src/nav/guide.cpp src/nav/objective.cpp src/nav/pick_list.cpp src/auto_nav.cpp src/surroundings.cpp src/test_mode.cpp src/enemies.cpp src/heartbeat.cpp src/aim_feel.cpp src/sound/height_hum.cpp src/line_reader.cpp src/touch.cpp src/aim_touch.cpp src/puzzles.cpp src/puzzle_words.cpp src/watch.cpp src/wait_words.cpp src/taken_items.cpp src/writing.cpp src/pad_input.cpp src/option_page.cpp src/settings.cpp src/sound/audio.cpp src/sound/spatial_sound.cpp src/sound/wav.cpp)
 set_target_properties(re2_access PROPERTIES PREFIX "")
 target_include_directories(re2_access PRIVATE src third_party/prism/include)
 target_include_directories(re2_access SYSTEM PRIVATE third_party/steamaudio/include third_party/haptic-vision/include)

@@ -22,7 +22,7 @@ constexpr float kStands = 0.95f, kDown = 0.5f, kRises = 0.75f;    // height of t
 constexpr uint32_t kBounces = 1800;  // one that is shot bounces while it falls (test 20); getting up came about 5 s after the fall
 constexpr uint32_t kRemember = 4000;             // ms behind a wall
 
-struct Enemy { Vec3 chest, walked_from; const Object* body = nullptr; uint32_t seen_at = 0, walked_at = 0, lay_since = 0, low_at = 0; float height = 1; bool seen = false, here = false, dead = false, stood = false, lay = false, tall = false; float angle = 180, away = 0; };
+struct Enemy { Vec3 chest, walked_from; const Object* body = nullptr; uint32_t seen_at = 0, walked_at = 0, lay_since = 0, low_at = 0; float height = 1; bool pipe = false, seen = false, here = false, dead = false, stood = false, lay = false, tall = false; float angle = 180, away = 0; };
 std::map<Object*, Enemy> g_enemies;  // only to tell them apart: the game may have removed one since, so they are never asked anything
 uint32_t g_next = 0;
 bool g_was_aiming = false;
@@ -51,7 +51,20 @@ bool bone_of(Object* body, const Names& names, Vec3& at) {
     return std::any_of(names.begin(), names.end(), [&](const wchar_t* name) { return joint_of(body, name, at); });
 }
 
+// Not an enemy, but there to be shot at: the gas pipe of the tunnel. It hangs whole, so its middle counts.
+constexpr const char* kPipe = "app.ropeway.gimmick.action.GimmickGasPipe";
+Object* pipe() {  // as long as it is whole
+    Object* all = game::all_of(kPipe);
+    for (int i = 0, n = std::min(game::count(all), 8); i < n; ++i) {
+        Object* one = game::item(all, i);
+        const auto* gone = one ? one->get_field<bool>("isblasted") : nullptr;
+        if (gone && !*gone) return one;
+    }
+    return nullptr;
+}
+
 bool chest_of(Object* body, Vec3& at) {
+    if (game::component(body, kPipe)) return game::position(body, at);
     if (bone_of(body, kChestBones, at)) return true;
     if (!game::position(body, at)) return false;
     at.y += 1;
@@ -93,6 +106,8 @@ float beside(const Way& a, const Way& b) {
 Object* body_of(const void* enemy) {
     Object* list = game::get(game::singleton("app.ropeway.EnemyManager"), "get_ActiveEnemyList");
     for (int i = 0, n = std::min(game::count(list), 64); i < n; ++i) if (Object* object = game::item(list, i); object && object == enemy) return game::get(object, "get_GameObject");
+    if (const auto known = g_enemies.find((Object*)enemy); known != g_enemies.end() && known->second.pipe)
+        if (Object* object = pipe(); object == enemy) return game::get(object, "get_GameObject");
     return nullptr;
 }
 }  // namespace
@@ -125,9 +140,10 @@ std::optional<heartbeat::Aim> aim(const aim_feel::Target& enemy, int part) {
     if (!body) return {};
     struct Part { const Names& bones; float up, size; };  // size: of the volume that can be hit, metres
     static const Part kHead{kHeadBones, 0.08f, 0.14f}, kChest{kChestBones, 0, 0.19f}, kLeft{kLeftBones, 0, 0.11f}, kRight{kRightBones, 0, 0.11f};
+    const bool whole = game::component(body, kPipe) != nullptr;
     const auto look_for = [&](const Part& p) -> std::optional<heartbeat::Aim> {
         Vec3 at;
-        if (!bone_of(body, p.bones, at)) return {};
+        if (whole ? !game::position(body, at) : !bone_of(body, p.bones, at)) return {};
         at.y += p.up;
         const Way way = way_to(at);
         std::vector<rays::Hit> hits;
@@ -167,14 +183,18 @@ std::optional<Beep> on_frame(const nav::Spot& feet, bool aiming, uint32_t now) {
         look_at = now + 50;
         for (auto& [object, e] : g_enemies) e.here = false;
         Object* list = game::get(game::singleton("app.ropeway.EnemyManager"), "get_ActiveEnemyList");
-        for (int i = 0, n = std::min(game::count(list), 64); i < n; ++i) {
-            Object* object = game::item(list, i);
+        static uint32_t pipe_at = 0;
+        static bool pipe_near = false;
+        if (static_cast<int32_t>(now - pipe_at) >= 0 || pipe_near) pipe_at = now + 2000, pipe_near = pipe() != nullptr;
+        for (int i = pipe_near ? -1 : 0, n = std::min(game::count(list), 64); i < n; ++i) {
+            Object* object = i < 0 ? pipe() : game::item(list, i);
             Object* body = game::get(object, "get_GameObject");
             Vec3 root, at;
             if (!body || !game::position(body, root) || apart(root, {feet.x, feet.y, feet.z}) > kFar || !chest_of(body, at)) continue;
             Enemy& e = g_enemies[object];
             if (!e.body || apart(root, e.walked_from) > kWalked) e.walked_from = root, e.walked_at = now;
-            e.here = true, e.chest = at, e.body = body, e.height = at.y - root.y;
+            e.pipe = i < 0;
+            e.here = true, e.chest = at, e.body = body, e.height = i < 0 ? 1 : at.y - root.y;
             if (Vec3 spine; !e.tall) e.tall = e.height > kStands || joint_of(body, kHuman, spine);  // only for these does low mean lying
             e.away = apart(at, {feet.x, feet.y + 1.2f, feet.z});
             e.dead = game::get_bool(game::get(object, "get_HitPoint"), "get_IsDead", false);
@@ -212,7 +232,7 @@ std::optional<Beep> on_frame(const nav::Spot& feet, bool aiming, uint32_t now) {
     const Enemy* chosen = nullptr;
     for (const auto& [object, e] : g_enemies) {
         if (!floor && e.tall && e.height < kLow && now - e.walked_at > 1000) continue;  // the user's choice in the options
-        if (e.dead || !e.seen || now - e.seen_at > kRemember) continue;
+        if (e.dead || !e.seen || now - e.seen_at > kRemember || (e.pipe && !aiming)) continue;
         if (!chosen || (aiming ? e.angle < chosen->angle : e.away < chosen->away)) chosen = &e;
     }
     if (!chosen) return {};

@@ -28,6 +28,7 @@
 #include "sound/wav.h"
 #include "speech.h"
 #include "surroundings.h"
+#include "taken_items.h"
 #include "test_mode.h"
 
 namespace re2a::auto_nav {
@@ -70,7 +71,12 @@ std::vector<uint8_t> load(const std::wstring& path) {
     return data;
 }
 
+TakenItems g_taken;                      // on the thread of the game, once g_loaded
+std::wstring g_taken_file;
+
 void work(std::wstring directory) {
+    const auto taken = load(g_taken_file = directory + L"\\taken.txt");
+    g_taken.read({taken.begin(), taken.end()});
     const auto goals = load(directory + L"\\maps\\goals.txt");
     if (!g_story.read_goals({goals.begin(), goals.end()})) { log_write("auto nav: no list of objectives, stays off"); return; }
     WIN32_FIND_DATAW found;
@@ -231,11 +237,45 @@ uint32_t g_next_plan = 0;
 
 void forget() { guide().stop(); g_step = {}; }
 
+// The last place outside closed doors. Kept in every picture: from one plan to the next the player walks several metres.
+std::optional<Spot> g_clear;
+void keep_clear(const Spot& feet) {
+    static Spot before;
+    if (distance(before, feet) > 3) g_clear.reset();  // a scene or a loading
+    before = feet;
+    for (const std::string& area : g_here) {
+        const auto map = g_story.maps().find(area);
+        const auto closed = g_closed.find(area);
+        if (map != g_story.maps().end() && closed != g_closed.end() && map->second->in_closed_door(feet, closed->second) != nav::kNone) return;
+    }
+    g_clear = feet;
+}
+
 // The objective for the list, and whether the player wants to be led to it: the setting, unless chosen otherwise in the list.
 struct Shown { std::string text; nav::Step step; std::optional<nav::Target> nearest; } g_shown;
 std::optional<bool> g_wish;
 std::string g_hint;                      // something to do without a place, such as in the inventory
 bool following() { return g_wish.value_or(settings::get(settings::ObjectiveBeacon) != 0); }
+
+// Remembers what was picked up, see taken_items.h.
+void note_taken(const std::set<int>& held) {
+    static uint64_t before = 0;
+    reframework::InvokeRet clock;
+    int scenario = -1;
+    if (!game::call(game::singleton("app.ropeway.GameClock"), "get_ActualPlayingTime", clock) || !clock.qword || !game::get_int(game::singleton("app.ropeway.gamemastering.MainFlowManager"), "get_CurrentScenarioType", scenario)) {
+        static bool told = false;
+        if (!told) told = true, log_write("taken items: the play clock cannot be read");
+        return;
+    }
+    const bool back = clock.qword < before;  // a save was loaded; look again before anything is forgotten
+    before = clock.qword;
+    if (back || !g_taken.now(scenario, clock.qword, held)) return;
+    const std::string text = g_taken.text();
+    std::string line;
+    for (const auto& [item, since] : g_taken.all()) line += " " + std::to_string(item);
+    log_write("taken items: clock %llu, scenario %d:%s", (unsigned long long)clock.qword, scenario, line.c_str());
+    if (FILE* f = _wfopen(g_taken_file.c_str(), L"wb")) fwrite(text.data(), 1, text.size(), f), fclose(f);
+}
 
 void ask(const Spot& feet) {
     static Id shown_before{};
@@ -243,14 +283,15 @@ void ask(const Spot& feet) {
     reframework::InvokeRet message;
     if (game::call(game::singleton("app.ropeway.gamemastering.PurposeManager"), "getCurrentPurposeMessageId", message)) memcpy(shown.data(), message.bytes.data(), 16);
     Question q;
-    for (const Id& id : g_flags) if (flag_on(id)) q.on.insert(id);
+    q.held = held_items();
+    note_taken(q.held);
+    for (const Id& id : g_flags) if (const int item = nav::taken_item(id); item ? g_taken.has(item) : flag_on(id)) q.on.insert(id);
     const auto on = [&](const Id& id) { return q.on.count(id) != 0; };
     if (shown != shown_before) { shown_before = shown; g_told_no_way = false; g_wish.reset(); g_shown = {}; forget(); }
     g_shown.text = game::spoken(game::message(shown.data()));
     const nav::Objective* objective = g_story.find(shown, on);
     Object* flow = game::singleton("app.ropeway.gamemastering.MainFlowManager");
     q.who = game::get_bool(flow, "get_IsLeon", false) ? 'L' : game::get_bool(flow, "get_IsClaire", false) ? 'C' : '*';
-    q.held = held_items();
     const auto held = [&](int item) { return q.held.count(item) != 0; };
     std::string hint;
     if (objective) q.targets = nav::Story::open_targets(*objective, q.who, on, held, &hint);
@@ -286,11 +327,9 @@ void ask(const Spot& feet) {
     look_at_doors(q.here, feet);
     for (const auto& [name, map] : g_story.maps()) q.closed[name] = g_story.locked(*map, on, held);
     // What was seen of a door counts, unless it is out of sight and its flag says it was opened since.
-    for (const auto& [door, seen] : g_seen_doors) q.closed[door.first][door.second] = seen.locked && (seen.loaded || !g_story.unlocked(*g_story.maps().at(door.first), door.second, on, held));
+    for (const auto& [door, seen] : g_seen_doors) if (seen.loaded || seen.locked || !g_story.has_gate(*g_story.maps().at(door.first), door.second)) q.closed[door.first][door.second] = seen.locked && (seen.loaded || !g_story.unlocked(*g_story.maps().at(door.first), door.second, on, held));
     // In the doorway of a locked door both of its sides look open: plan from where the player came.
-    static std::optional<Spot> clear;
-    if (std::none_of(q.here.begin(), q.here.end(), [&](const std::string& area) { return g_story.maps().at(area)->in_closed_door(q.feet, q.closed[area]) != nav::kNone; })) clear = q.feet;
-    else if (clear && distance(*clear, q.feet) < 3) q.feet = *clear;
+    if (g_clear && distance(*g_clear, q.feet) < 6 && std::any_of(q.here.begin(), q.here.end(), [&](const std::string& area) { return g_story.maps().at(area)->in_closed_door(q.feet, q.closed[area]) != nav::kNone; })) q.feet = *g_clear;
     g_targets = q.targets;
     g_here = q.here;
     g_closed = q.closed;
@@ -500,7 +539,7 @@ void sound_near(Cue& cue, const std::vector<nav::Seen>& seen, uint32_t now) {
     for (nav::Seen s : seen) {
         s.metres = distance(s.at, g_live.feet);
         const Cue::Kind kind = s.group == nav::Group::Items || s.group == nav::Group::Collectibles ? Cue::Items : s.ladder ? Cue::Ladders : Cue::Others;
-        if (kind == cue.kind && s.group != nav::Group::Objectives && s.metres < cue.within && std::abs(s.at.y - g_live.feet.y) < 2.5f) near_things.push_back(std::move(s));
+        if (kind == cue.kind && s.group != nav::Group::Objectives && s.group != nav::Group::Signs && s.metres < cue.within && std::abs(s.at.y - g_live.feet.y) < 2.5f) near_things.push_back(std::move(s));
     }
     cue.next = now + 700;
     if (near_things.empty()) return;
@@ -649,7 +688,7 @@ bool look_at_player() {
     Object* flow = game::singleton("app.ropeway.gamemastering.MainFlowManager");
     Object* player = game::get(game::singleton("app.ropeway.PlayerManager"), "get_CurrentPlayerCondition");
     Object* cameras = game::singleton("app.ropeway.camera.CameraSystem");
-    if (!game::get_bool(flow, "get_IsInGame", false) && !game::get_bool(flow, "get_IsInPause", false)) { surroundings::forget(); enemies::forget(); g_seen_doors.clear(); g_manual.reset(); forget(); return false; }
+    if (!game::get_bool(flow, "get_IsInGame", false) && !game::get_bool(flow, "get_IsInPause", false)) { surroundings::forget(); enemies::forget(); g_seen_doors.clear(); g_clear.reset(); g_hint.clear(); g_told_no_way = false; g_manual.reset(); forget(); return false; }
     game::Vec3 at, look;
     if (!game::get_bool(flow, "get_IsInGameNotPause", false) || !game::position(game::get(player, "get_GameObject"), at) || !game::get_vec3(cameras, "get_CameraDirection", look)) return false;
     if (std::abs(at.x) + std::abs(at.y) + std::abs(at.z) < 0.01f) return false;  // exactly 0: still loading
@@ -677,8 +716,9 @@ void on_frame() {
     watch_health(now);
     test_mode::on_frame(now);
     if (!look_at_player() || puzzles::in_use()) { g_late_answer |= g_waiting; pad_input::allow(false); pad_input::take(); list().close(); return; }
+    keep_clear(g_live.feet);
     spatial::set_listener({g_live.feet.x, g_live.feet.y + kEarHeight, g_live.feet.z}, g_live.yaw);
-    surroundings::on_frame(g_live.feet, g_live.pushing);
+    surroundings::on_frame(g_live.feet, g_live.pushing, g_area, g_live.free);
     if (g_live.free) notice_landmarks(now);
     tell_reach(now);
     use_list(now);
@@ -690,7 +730,7 @@ void on_frame() {
     static int setting = -1;
     if (const int s = settings::get(settings::ObjectiveBeacon); s != setting) setting = s, g_wish.reset();  // the setting was changed: it counts again
     const bool on = following();
-    if (on && !was_on) g_step = {}, g_arrived_at = {1e6f, 0, 0}, g_next_plan = now;
+    if (on && !was_on) g_hint.clear(), g_told_no_way = false, g_step = {}, g_arrived_at = {1e6f, 0, 0}, g_next_plan = now;
     if (!on && was_on && !g_manual) forget();
     was_on = on;
     static bool charge = false;  // test 25: "barricade, 1 metre, ahead" while the explosive on it was counting down

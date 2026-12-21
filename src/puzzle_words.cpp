@@ -32,9 +32,11 @@ std::string sides(std::vector<int> open, int turned) {
     for (const int side : open) words.push_back(kSides[side]);
     return listed(words);
 }
-std::string lit_words(const std::string& a, const std::string& b) {
-    const std::string& colour = a.empty() ? b : a;
-    return colour.empty() ? "dark" : colour == kLit ? "lit" : "lit " + colour;
+// How a line glows, by the game's own table of colours and strengths: one current is dull, two together amber, three bright orange.
+std::string lit_words(int a, int b = 0) {
+    static constexpr const char* kGlow[] = {"dark", "lit dimly", "lit amber", "lit bright orange", "lit dimly", "lit amber", "lit bright orange", "lit bright orange"};
+    const int type = a ? a : b;
+    return within(type, 8) ? kGlow[type] : "lit";
 }
 }  // namespace
 
@@ -85,10 +87,15 @@ View view(const Dial& dial) {
 }
 
 View view(const Keypad& pad) {
-    static constexpr const char* kKeys[] = {"", "7", "8", "9", "4", "5", "6", "1", "2", "3", "0", "0", "Back", "Enter", "Enter", "Enter"};
+    static constexpr const char* kKeys[] = {"7", "8", "9", "4", "5", "6", "1", "2", "3", "0", "0", "Back", "Enter", "Enter", "Enter"};
     View out;
-    out.heading = "Number keys";
-    if (pad.key > 0 && pad.key < 16) {
+    out.heading = "Number keys. On a paper beside them: lockers 101 to 109 and 201 to 209.";
+    if (!pad.gone.empty()) {
+        std::vector<std::string> gone;
+        for (const int digit : pad.gone) gone.push_back(n(digit));
+        out.heading += (gone.size() == 1 ? " This key is missing: " : " These keys are missing: ") + listed(gone) + ".";
+    }
+    if (within(pad.key, 15)) {
         out.focus = out.item = kKeys[pad.key];  // the halves of a wide key are one key
         if (pad.key_missing) out.value = "key missing";
     }
@@ -121,13 +128,19 @@ View view(const SignPad& pad) {
     return out;
 }
 
-std::string tile_words(Tile tile, int turned, const std::array<std::string, 4>& lit) {
+std::string tile_words(Tile tile, int turned, const std::array<int, 4>& lit) {
     // The lines at turn 0 and the order of their colours are the game's own rule for where the current goes on.
+    // The arms of a branch and of the tile with the lamp have a light each, and they can differ.
+    const auto arms = [&](std::vector<std::pair<int, int>> each) {
+        std::vector<std::string> parts;
+        for (const auto& [side, line] : each) parts.push_back(sides({side}, turned) + " " + lit_words(lit[line]));
+        return joined(parts);
+    };
     switch (tile) {
-        case Tile::straight:
-        case Tile::generator: return sides({0, 2}, turned) + ", " + lit_words(lit[0], lit[1]);
+        case Tile::generator: return arms({{0, 0}, {2, 1}});
+        case Tile::straight: return sides({0, 2}, turned) + ", " + lit_words(lit[0], lit[1]);
         case Tile::corner: return sides({2, 3}, turned) + ", " + lit_words(lit[0], lit[1]);
-        case Tile::branch: return sides({0, 2, 3}, turned) + ", " + lit_words(lit[0].empty() ? lit[1] : lit[0], lit[2]);
+        case Tile::branch: return arms({{0, 2}, {2, 0}, {3, 1}});
         case Tile::two_corners: return sides({2, 3}, turned) + ", " + lit_words(lit[0], lit[1]) + "; " + sides({0, 1}, turned) + ", " + lit_words(lit[2], lit[3]);
         case Tile::cross: return sides({0, 2}, turned) + ", " + lit_words(lit[0], lit[1]) + "; " + sides({1, 3}, turned) + ", " + lit_words(lit[2], lit[3]);
         case Tile::none: break;
@@ -135,38 +148,28 @@ std::string tile_words(Tile tile, int turned, const std::array<std::string, 4>& 
     return {};
 }
 
-std::string colour_word(int red, int green, int blue) {
-    const int most = std::max({red, green, blue});
-    if (most < 25) return {};
-    // Only which of the three take part; a dim lamp has the same colour as a bright one.
-    const int parts = (red * 2 > most ? 4 : 0) | (green * 2 > most ? 2 : 0) | (blue * 2 > most ? 1 : 0);
-    static constexpr const char* kColours[] = {"", "blue", "green", "light blue", "red", "purple", "yellow", "white"};
-    return kColours[parts];
-}
-
 View view(const Circuit& panel) {
-    static constexpr const char* kTiles[] = {"Empty", "Straight", "Corner", "Two corners", "Crossing", "Branch", "Special straight"};
+    static constexpr const char* kTiles[] = {"Empty", "Straight", "Corner", "Two corners", "Crossing", "Branch", "Straight with a round lamp"};
     View out;
-    out.heading = "Power panel, 4 rows of 4 tiles. Current comes in from the left at rows 1 and 4";
-    if (!panel.goal_rows.empty()) {
-        std::vector<std::string> rows;
-        for (const int row : panel.goal_rows) rows.push_back(n(row + 1));
-        out.heading += " and has to go out on the right at row " + listed(rows);
-    }
-    out.heading += ".";
+    const std::string lamps = panel.goal_lamps > 0 ? " with " + n(panel.goal_lamps) + " lamps" : "";
+    out.heading = "Power panel, 4 rows of 4 tiles. A red cable comes in on the left at row 1, a blue one at row 4.";
+    for (const int row : panel.goal_rows) out.heading += std::string(" A ") + (row ? "beige" : "purple") + " cable" + lamps + " goes out on the right at row " + n(row + 1) + ".";
     if (within(panel.cursor, 16)) {
         out.focus = n(panel.cursor);
         out.item = kTiles[(int)panel.tile];
         out.value = tile_words(panel.tile, panel.turned, panel.lit);
         out.place = "row " + n(panel.cursor / 4 + 1) + ", column " + n(panel.cursor % 4 + 1);
     }
-    out.around = {panel.goal_lights == 0 ? "goal lights off" : n(panel.goal_lights) + (panel.goal_lights == 1 ? " goal light on" : " goal lights on")};
+    out.around = {"lamps lit " + n(panel.goal_lights) + (panel.goal_lamps > 0 ? " of " + n(panel.goal_lamps) : "")};
+    if (panel.goal_lamps > 0 && panel.goal_lights >= panel.goal_lamps) out.outcome = "All lamps on";
     return out;
 }
 
 View view(const Switchboard& board) {
     View out;
-    out.heading = "Switchboard";
+    // Drawn on both gauges, the same on both boards of the game: a mark at each whole number and a red zone.
+    constexpr float red_amperes[] = {5, 7}, red_volts[] = {7, 9};
+    out.heading = "Switchboard with two gauges from 0 to 10. Amperes: red zone from 5 to 7. Volts: red zone from 7 to 9.";
     if (within(board.cursor, 4)) {
         out.focus = n(board.cursor);
         out.item = "Switch";
@@ -174,13 +177,16 @@ View view(const Switchboard& board) {
         out.place = of(board.cursor, 4);
     }
     // The hands stop at 10, the end of the scale.
-    out.around = {"amperes " + figure(std::min(board.amperes, 10.0f)), "volts " + figure(std::min(board.volts, 10.0f))};
+    const auto gauge = [](const char* unit, float value, const float* red) {
+        return unit + figure(std::min(value, 10.0f)) + (value >= red[0] && value <= red[1] ? " in the red" : "");
+    };
+    out.around = {gauge("amperes ", board.amperes, red_amperes), gauge("volts ", board.volts, red_volts)};
     if (board.works) out.outcome = "Power on";
     return out;
 }
 
 View view(const Dispenser& machine) {
-    static constexpr const char* kButtons[] = {"Green button, sign for pouring", "Red button, turning arrows", "Blue button, turning arrows"};
+    static constexpr const char* kButtons[] = {"Green button, sign for pouring, a green line joins it to the left and the middle tube", "Red button, turning arrows", "Blue button, turning arrows"};
     static constexpr const char* kTubes[] = {"left tube ", "middle tube ", "right tube "};
     View out;
     out.heading = "Solution dispenser";
@@ -190,27 +196,29 @@ View view(const Dispenser& machine) {
         out.place = of(machine.button, 3);
     }
     for (int i = 0; i < 3; ++i) out.around.push_back(kTubes[i] + (machine.most[i] > 0 ? n(machine.level[i]) + " of " + n(machine.most[i]) : n(machine.level[i])));
-    out.around.push_back(machine.mark >= 0 ? "line at " + n(machine.mark) : "");
+    out.around.push_back(machine.mark >= 0 ? "line on the glass at " + n(machine.mark) : "");
     return out;
 }
 
 std::string block_edges(const Block& block) {
     enum Half { circle, star, square, triangle };
     static constexpr const char* kHalves[] = {"half circle", "half star", "half square", "half triangle"};
-    // From the models of the four blocks, each turned in quarters: what stands at the left and at the right edge.
+    // From the models of the four blocks, each turned in quarters: what stands at the left and at the right edge of the face to the player.
     static constexpr Half kEdges[4][4][2] = {
-        {{circle, star}, {square, triangle}, {star, circle}, {star, square}},
-        {{triangle, circle}, {star, triangle}, {triangle, square}, {square, star}},
-        {{star, triangle}, {circle, square}, {triangle, square}, {square, star}},
-        {{square, triangle}, {triangle, circle}, {star, star}, {circle, square}}};
+        {{star, square}, {circle, star}, {square, triangle}, {star, circle}},
+        {{square, star}, {triangle, circle}, {star, triangle}, {triangle, square}},
+        {{square, star}, {star, triangle}, {circle, square}, {triangle, square}},
+        {{circle, square}, {square, triangle}, {triangle, circle}, {star, star}}};
     if (!within(block.kind, 4) || !within(block.turned, 4)) return {};
-    const auto& edges = kEdges[block.kind][block.turned];
-    return std::string("left edge ") + kHalves[edges[0]] + ", right edge " + kHalves[edges[1]];
+    // The view is from above at a slant: the top shows as well. It is the face a quarter turn further on.
+    const auto &front = kEdges[block.kind][block.turned], &top = kEdges[block.kind][(block.turned + 1) % 4];
+    const auto face = [&](const char* name, const Half* edges) { return std::string(name) + kHalves[edges[0]] + " left, " + kHalves[edges[1]] + " right"; };
+    return face("top ", top) + "; " + face("front ", front);
 }
 
 View view(const Blocks& blocks) {
     View out;
-    out.heading = "Picture blocks in a row";
+    out.heading = "Four places for picture blocks in a row, their tops and fronts can be seen. On the box, left of the row: top half square, front half circle. Right of the row: top half triangle, front half star.";
     if (within(blocks.place, 4)) {
         const std::string edges = block_edges(blocks.blocks[blocks.place]);
         out.focus = n(blocks.place);
@@ -223,9 +231,14 @@ View view(const Blocks& blocks) {
 }
 
 View view(const Shelves& shelves) {
+    constexpr int places = 7, hole_from = 3, hole_to = 5;  // the broken part of the walkway above, seen over these places
     View out;
+    out.heading = n((int)shelves.places.size()) + " bookshelves on a rail with 7 places, place 1 at the left. The walkway above is broken over places 4 to 6.";
+    int under = 0;
+    for (const int at : shelves.places) under += at >= hole_from && at <= hole_to;
+    if (under == hole_to - hole_from + 1) out.outcome = "Shelves stand under the whole gap";
     for (size_t i = 0; i < shelves.places.size(); ++i) {
-        const std::string place = "place " + n(shelves.places[i] + 1);
+        const std::string place = "place " + n(shelves.places[i] + 1) + ((int)i == shelves.held ? " of " + n(places) : "") + (i < shelves.no_handle.size() && shelves.no_handle[i] ? ", handle missing" : "");
         if ((int)i == shelves.held) {
             out.focus = n(shelves.held);
             out.item = "Holding bookshelf " + n((int)i + 1);
@@ -238,7 +251,7 @@ View view(const Shelves& shelves) {
 
 View view(const ButtonBox& box) {
     View out;
-    out.heading = "Box with buttons and lamps";
+    out.heading = "Box with " + n(box.buttons) + " buttons and a ring of " + n(box.buttons) + " lamps. Arrows lead round the ring from lamp 1 to lamp " + n(box.buttons) + " and on to lamp 1.";
     if (within(box.button, box.buttons)) {
         out.focus = n(box.button);
         out.item = "Button " + n(box.button + 1);
@@ -267,24 +280,31 @@ View view(const Signal& signal) {
     return out;
 }
 
+std::string signs(const std::array<int, 4>& keys) {  // in the words of the keys they stand for
+    std::vector<std::string> all;
+    for (const int key : keys) all.push_back(key_sign(key));
+    return joined(all, "; ");
+}
+std::string hatch_label(int label) {
+    return within(label, 2) ? "label with four signs, one after the other: " + signs(label ? std::array{5, 8, 3, 1} : std::array{3, 1, 2, 3}) : "";
+}
 std::string trophy_plate(int plate) {
-    static constexpr const char* kPlates[] = {"two L shapes; one short bar; big square and small square; solid block", "two L shapes; one short bar; big square and small bar; two small squares"};
-    return within(plate, 2) ? std::string("On the plate under it four signs, one after the other: ") + kPlates[plate] : "";
+    return within(plate, 2) ? "On the plate under it four signs, one after the other: " + signs(plate ? std::array{2, 0, 4, 8} : std::array{2, 0, 6, 7}) : "";
 }
 
 std::string file_picture(int file, int page) {
     struct Picture { int file, page; const char* words; };
     static constexpr Picture kPictures[] = {
-        {11, 1, "Drawing on a torn page with blood: a lion statue with a shield and a red jewel, the plate under it covered by blood. Below, a unicorn statue with a shield, its plate torn off."},
+        {11, 1, "Drawing on a torn page with blood: a lion statue with a shield and a red jewel, the plate under it covered by blood. Below, a unicorn statue with a shield and a red jewel. On its plate two children hand in hand, then half of a pair of scales; the rest is torn off."},
         {11, 2, "Drawing: the word PARKING, and a passage to a circled WAY OUT."},
-        {12, 1, "Drawing: GODDESS STATUE, with a panel of three round slots, 3 MEDALLIONS, stairs under the statue and a question mark."},
-        {12, 2, "Drawing: statue of a maiden with a jug. Symbols under it: ram, lyre, bird."},
-        {13, 1, "Drawing: GODDESS STATUE, with a panel of three round slots, 3 MEDALLIONS, stairs under the statue; PARKING, with an arrow to WAY OUT."},
+        {12, 1, "Drawing. Left page: GODDESS STATUE, with a panel of three round slots, 3 MEDALLIONS; stairs under the statue lead to a room, from there a lift, ELV, down to a room with a question mark. Right page: statue of a maiden with a jug, under it: ram, lyre, bird."},
+        {12, 2, "Drawing. Left page, torn, with blood: GODDESS STATUE with the panel of three round slots, and at the bottom the right end of a torn plate, on it a creature with a hooked head. Right page: statue of a maiden with a jug, under it: ram, lyre, bird."},
+        {13, 1, "Drawing: GODDESS STATUE, with a panel of three round slots, 3 MEDALLIONS; stairs under the statue lead to a room, from there a lift, ELV, down to a room with a question mark. From that room a ladder up to PARKING, with an arrow to WAY OUT."},
         {13, 2, "Drawing of three statues with symbols under them. Lion statue: lion, branch, eagle. Unicorn statue: two fish, scorpion, water jug. Maiden statue: woman's head, bow and arrow, snake."},
         {50, 4, "Picture: a scrap of paper in a bag. On it: arrow left, 6; arrow right, 2; arrow left, 11."},
-        {55, 1, "Two photos: a desk with drawers, a telephone and a cup; the edge of a desk with a radio-cassette player."},
+        {55, 1, "Two photos. First: a wooden desk with three drawers on the left, on it a push-button telephone, a stack of books, papers and a paper cup lying on its side. Second: the edge of a wooden desk with a large radio-cassette player, a microphone on a stand and two paper cups, a pleated curtain behind."},
         {56, 1, "Photo: a woman in a green R.P.D. outfit, sitting with a basketball."},
-        {57, 1, "Photo: statue of a crowned, bearded king with a book in the left arm. The right hand is empty, a scepter with a red jewel is beside it."},
+        {57, 1, "Photo: statue of a crowned, bearded king. In the right hand a scepter with a red jewel, in the left arm a book."},
         {58, 1, "Photo: a padlock with three wheels showing D, C, M."},
         {59, 1, "Photo: three wheels showing a crown, an altar with fire and a dove with a branch."},
         {87, 1, "Poster: September 19th to 20th, Saturday and Sunday, 10 AM to 5 PM, Raccoon Park, RACCOON CITY JAZZ FESTIVAL, $10 admission, free for children under ten. A man at a piano. Red circles around the S of September, the second Z of JAZZ and the F of Free."}};

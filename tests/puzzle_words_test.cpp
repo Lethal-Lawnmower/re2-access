@@ -43,11 +43,11 @@ int main() {
     is("dial, reset", tell(dial), "Dial reset");
 
     teller.reset();
-    Keypad pad{10, false, {}, false, false};
-    is("keys", tell(pad), "Number keys, 0, nothing entered");
-    pad.key = 11;
+    Keypad pad{9, false, {2}, {}, false, false};
+    is("keys", tell(pad), "Number keys. On a paper beside them: lockers 101 to 109 and 201 to 209. This key is missing: 2., 0, nothing entered");
+    pad.key = 10;
     is("keys, the same wide key", tell(pad), "");
-    pad.key = 7, pad.key_missing = true;
+    pad.key = 6, pad.key_missing = true;
     is("keys, missing", tell(pad), "1, key missing");
     pad.entered = {4, 4};
     is("keys, entered", tell(pad), "entered 4 4");
@@ -63,44 +63,49 @@ int main() {
     is("signs, moved", tell(signs), "one short bar, row 4, column 2");
 
     is("straight", tile_words(Tile::straight, 1, {}), "right and left, dark");
-    is("corner", tile_words(Tile::corner, 0, {"red", "", "", ""}), "down and left, lit red");
-    is("corner, turned", tile_words(Tile::corner, 1, {"", kLit, "", ""}), "up and left, lit");
-    is("branch", tile_words(Tile::branch, 2, {}), "up, right and down, dark");
-    is("two corners", tile_words(Tile::two_corners, 0, {"", "", "blue", "blue"}), "down and left, dark; up and right, lit blue");
-    is("crossing", tile_words(Tile::cross, 1, {"red", "red", "", ""}), "right and left, lit red; up and down, dark");
-    is("colours", colour_word(200, 10, 0) + " " + colour_word(0, 120, 120) + " " + colour_word(90, 90, 90) + colour_word(3, 3, 3), "red light blue white");
+    is("corner", tile_words(Tile::corner, 0, {4, 0, 0, 0}), "down and left, lit dimly");
+    is("corner, turned", tile_words(Tile::corner, 1, {0, 5, 0, 0}), "up and left, lit amber");
+    is("branch", tile_words(Tile::branch, 0, {5, 1, 0, 0}), "up dark, down lit amber, left lit dimly");
+    is("two corners", tile_words(Tile::two_corners, 0, {0, 0, 7, 7}), "down and left, dark; up and right, lit bright orange");
+    is("crossing", tile_words(Tile::cross, 1, {1, 1, 0, 0}), "right and left, lit dimly; up and down, dark");
+    is("lamp tile", tile_words(Tile::generator, 1, {1, 5, 0, 0}), "right lit dimly, left lit amber");
     teller.reset();
     Circuit panel;
-    panel.tile = Tile::straight, panel.goal_rows = {0};
-    is("panel", tell(panel), "Power panel, 4 rows of 4 tiles. Current comes in from the left at rows 1 and 4 and has to go out on the right at row 1., "
-                              "Straight, up and down, dark, row 1, column 1, goal lights off");
+    panel.tile = Tile::straight, panel.goal_rows = {0}, panel.goal_lamps = 3;
+    is("panel", tell(panel), "Power panel, 4 rows of 4 tiles. A red cable comes in on the left at row 1, a blue one at row 4. A purple cable with 3 lamps goes out on the right at row 1., "
+                              "Straight, up and down, dark, row 1, column 1, lamps lit 0 of 3");
     panel.turned = 1;
     is("panel, turned", tell(panel), "right and left, dark");
     panel.cursor = 6, panel.tile = Tile::corner, panel.turned = 0;
     is("panel, moved", tell(panel), "Corner, down and left, dark, row 2, column 3");
     panel.goal_lights = 2;
-    is("panel, lights", tell(panel), "2 goal lights on");
+    is("panel, lights", tell(panel), "lamps lit 2 of 3");
+    panel.goal_lights = 3;
+    is("panel, done", tell(panel), "All lamps on, lamps lit 3 of 3");
 
     teller.reset();
     Switchboard board{0, {}, 0, 0, false};
-    is("switches", tell(board), "Switchboard, Switch, off, 1 of 4, amperes 0, volts 0");
+    is("switches", tell(board), "Switchboard with two gauges from 0 to 10. Amperes: red zone from 5 to 7. Volts: red zone from 7 to 9., Switch, off, 1 of 4, amperes 0, volts 0");
     board.on[0] = true, board.amperes = 2.5f, board.volts = 14;
     is("switches, the hand stops at the end", tell(board), "on, amperes 2.5, volts 10");
     board.cursor = 1;
     is("switches, the next one is off too", tell(board), "Switch, off, 2 of 4");
+    board.amperes = 5, board.volts = 9.5f;
+    is("switches, in the red", tell(board), "amperes 5 in the red, volts 9.5");
 
     teller.reset();
     Dispenser machine{0, {3, 0, 1}, {5, 5, 5}, 2};
-    is("dispenser", tell(machine), "Solution dispenser, Green button, sign for pouring, 1 of 3, left tube 3 of 5, middle tube 0 of 5, right tube 1 of 5, line at 2");
+    is("dispenser", tell(machine), "Solution dispenser, Green button, sign for pouring, a green line joins it to the left and the middle tube, 1 of 3, left tube 3 of 5, middle tube 0 of 5, right tube 1 of 5, line on the glass at 2");
     machine.level = {0, 3, 1};
     is("dispenser, tubes", tell(machine), "left tube 0 of 5, middle tube 3 of 5");
 
     teller.reset();
     Blocks blocks{1, false, {}, false};
     blocks.blocks[1] = {2, 1};
-    is("blocks", tell(blocks), "Picture blocks in a row, left edge half circle, right edge half square, 2 of 4");
+    is("blocks", tell(blocks), "Four places for picture blocks in a row, their tops and fronts can be seen. On the box, left of the row: top half square, front half circle. "
+                                "Right of the row: top half triangle, front half star., top half circle left, half square right; front half star left, half triangle right, 2 of 4");
     blocks.blocks[1].turned = 2;
-    is("blocks, turned", tell(blocks), "left edge half triangle, right edge half square");
+    is("blocks, turned", tell(blocks), "top half triangle left, half square right; front half circle left, half square right");
     blocks.held = true;
     is("blocks, held", tell(blocks), "holding");
     blocks.place = 0;
@@ -108,13 +113,13 @@ int main() {
 
     teller.reset();
     Shelves shelves{1, {0, 2, 3}};
-    is("shelves", tell(shelves), "Holding bookshelf 2, place 3, bookshelf 1 at place 1, bookshelf 3 at place 4");
+    is("shelves", tell(shelves), "3 bookshelves on a rail with 7 places, place 1 at the left. The walkway above is broken over places 4 to 6., Holding bookshelf 2, place 3 of 7, bookshelf 1 at place 1, bookshelf 3 at place 4");
     shelves.places[1] = 1;
-    is("shelves, pushed", tell(shelves), "place 2");
+    is("shelves, pushed", tell(shelves), "place 2 of 7");
 
     teller.reset();
     ButtonBox box{0, 8, 4, std::vector<bool>(8), {}, false, false};
-    is("box", tell(box), "Box with buttons and lamps, Button 1, row 1, column 1, no lamp lit");
+    is("box", tell(box), "Box with 8 buttons and a ring of 8 lamps. Arrows lead round the ring from lamp 1 to lamp 8 and on to lamp 1., Button 1, row 1, column 1, no lamp lit");
     box.pressed[0] = true, box.lamps_lit = {2};
     is("box, pressed", tell(box), "pressed, lamp 3 lit");
     box.button = 5;

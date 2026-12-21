@@ -104,7 +104,7 @@ bool read_wheels(Object* lock, int result, View& out) {
     if (!integers(game::object_field(lock, "_Input"), wheels.turned)) return missing("wheel lock", "_Input");
     if (!integers(game::object_field(lock, "_CharTypes"), wheels.sets)) return missing("wheel lock", "_CharTypes");
     wheels.chosen = game::int_field(lock, "_CurCylinder", -1);
-    if (wheels.chosen < 0) return missing("wheel lock", "_CurCylinder");
+    if (wheels.chosen < 0) return false;  // put away after opening
     game::get_int(lock, "get_CurState", state);
     wheels.symbols = name_of(lock).find("Hieroglyphic") != std::string::npos;
     wheels.state = state == success || result == result::satisfied  ? puzzle_words::LockState::opened
@@ -130,12 +130,15 @@ bool read_keypad(Object* keys, int result, View& out) {
     constexpr int satisfied = 2, wrong = 3;  // GimmickNumberLockGuiBehavior.State
     puzzle_words::Keypad pad;
     pad.key = game::int_field(keys, "_Cursor", -1);
-    if (pad.key < 0) return missing("number keys", "_Cursor");
+    if (pad.key < 0) return false;
     const int entered = game::int_field(keys, "UserInputCount", -1), state = game::int_field(keys, "NumberLockState", -1);
     if (entered < 0 || !list_integers(game::object_field(keys, "_UserInput"), entered, pad.entered)) return missing("number keys", "_UserInput");
     if (!digits(pad.entered)) return raw("number keys", "entered" + text(pad.entered)), missing("number keys", "digits of _UserInput");
     reframework::InvokeRet can;
-    if (pad.key > 0 && pad.key < 12 && game::call(keys, "canPushKey", {number(pad.key)}, can)) pad.key_missing = !can.byte;
+    constexpr int digit_of[] = {7, 8, 9, 4, 5, 6, 1, 2, 3, 0, 0};  // KeyPositionEnum
+    for (int key = 0; key < 10; ++key) if (game::call(keys, "canPushKey", {number(key)}, can) && !can.byte) pad.gone.push_back(digit_of[key]);
+    if (pad.gone.size() > 3) pad.gone.clear();  // then it only means that no key can be pressed now
+    if (pad.key < 11) pad.key_missing = std::count(pad.gone.begin(), pad.gone.end(), digit_of[pad.key]) != 0;
     pad.opened = state == satisfied || result == result::satisfied, pad.refused = state == wrong || result == result::incorrect;
     out = view(pad);
     return true;
@@ -181,16 +184,14 @@ bool body_in_use(Object* body, Object* player) {
     return player && game::call(body, "checkJackedByThis", {player}, held) && held.byte;
 }
 
-std::string circuit_colour(Object* panel, int type) {
-    constexpr int none = 0;  // ColorType
-    if (type == none) return {};
-    reframework::InvokeRet colour;
-    if (!game::call(panel, "getColor", {number(type)}, colour)) return missing("power panel", "getColor"), puzzle_words::kLit;
-    const uint32_t rgba = colour.dword;  // via.Color: red in the lowest byte
-    const std::string word = puzzle_words::colour_word(rgba & 255, rgba >> 8 & 255, rgba >> 16 & 255);
-    raw(("power panel colour " + std::to_string(type)).c_str(), std::to_string(rgba & 255) + " " + std::to_string(rgba >> 8 & 255) + " " + std::to_string(rgba >> 16 & 255));
-    return word.empty() ? puzzle_words::kLit : word;
+// Each of these also counts while the game itself says that the player is at it; how long that lasts is not settled.
+bool switchboard_in_use(Object* body, Object* player) {
+    constexpr int operate = 1;  // RoutineType
+    int state = 0;
+    return (game::get_int(body, "get_Rno", state) && state == operate) || body_in_use(body, player);
 }
+bool shelves_in_use(Object* body, Object* player) { return game::int_field(body, "PlayerHoldID", -1) >= 0 || body_in_use(body, player); }
+bool dispenser_in_use(Object* body, Object* player) { return flag(body, "_IsSelecting") || body_in_use(body, player); }
 
 bool read_circuit(Object* body, View& out) {
     constexpr int goal_rows[] = {0, 3};
@@ -208,7 +209,7 @@ bool read_circuit(Object* body, View& out) {
         Object* colours = game::object_field(tile, "Colors");
         for (int i = 0, n = std::min(game::count(colours), 4); i < n; ++i) {
             Object* line = game::item(colours, i);
-            if (game::int_field(line, "Power", 0) > 0) panel.lit[i] = circuit_colour(body, game::int_field(line, "Col", 0));
+            panel.lit[i] = game::int_field(line, "Col", 0);  // the game draws by this; "Power" stays 0 up to the first branch
         }
     }
     panel.goal_lights = game::int_field(body, "_GoalLightPow", 0);
@@ -218,6 +219,7 @@ bool read_circuit(Object* body, View& out) {
         Object* goal = game::item(goals, i);
         if (!flag(goal, "isEnable")) continue;
         panel.goal_rows.push_back(goal_rows[i]);
+        panel.goal_lamps = game::int_field(goal, "Color", 0) == 7 ? 3 : 2;  // as many lamps are drawn at the outlet
         unsettled += " row " + std::to_string(goal_rows[i] + 1) + " colour " + std::to_string(game::int_field(goal, "Color", -1));
     }
     raw("power panel goals", unsettled);
@@ -244,6 +246,9 @@ bool read_switchboard(Object* body, View& out) {
     }
     int state = 0;
     board.works = game::get_int(body, "get_Rno", state) && state == correct;
+    raw("switchboard", "state " + std::to_string(state) + ", cursor " + std::to_string(board.cursor));
+    // The view is still moving there. Speaking now, the first switch would cut off the words about the gauges.
+    if (board.cursor < 0 && !board.works) return false;
     out = view(board);
     return true;
 }
@@ -253,6 +258,7 @@ bool read_dispenser(Object* body, View& out) {
     if (flag(body, "_IsPouring") || flag(body, "_IsRotating")) return false;
     puzzle_words::Dispenser machine;
     machine.button = game::int_field(body, "_CurCursor", -1);
+    if (machine.button < 0) return false;
     std::vector<int> points, levels, most;
     if (!integers(game::get(body, "get_Points"), points) || points.size() < 3) return missing("dispenser", "get_Points");
     if (!integers(game::get(body, "get_SolutionLevel"), levels) || levels.size() < 3) return missing("dispenser", "get_SolutionLevel");
@@ -310,9 +316,26 @@ bool read_shelves(Object* body, View& out) {
         const int place = game::int_field(game::item(all, i), "PositionNum", -1);
         if (place < 0) return missing("bookshelves", "PositionNum");
         shelves.places.push_back(place);
+        shelves.no_handle.push_back(flag(game::item(all, i), "isLock"));
     }
     raw("bookshelves", "held " + std::to_string(shelves.held) + ", places" + text(shelves.places));
+    if (shelves.held < 0) return false;  // else the shelf taken hold of would cut off the heading
     out = view(shelves);
+    return true;
+}
+
+// Where the key without a figure goes, when two are missing.
+bool spare_key_in_use(Object* body, Object*) {
+    constexpr int select = 1;  // RoutineType
+    int state = 0;
+    return game::get_int(body, "get_Routine", state) && state == select;
+}
+bool read_spare_key(Object* body, View& out) {
+    Object* places = game::object_field(body, "_KeyDatas");
+    const int count = game::count(places), chosen = game::int_field(body, "_Cur", -1);
+    int digit = -1;
+    if (chosen < 0 || chosen >= count || !game::get_int(game::item(places, chosen), "get_Number", digit)) return missing("spare key", "_KeyDatas");
+    out = {"Spare key without a figure", std::to_string(chosen), "over the place of key " + std::to_string(digit), "", std::to_string(chosen + 1) + " of " + std::to_string(count), {}, ""};
     return true;
 }
 
@@ -326,10 +349,11 @@ struct Kind {
 };
 Kind g_kinds[] = {{"app.ropeway.gui.RopewayGimmickAttachmentGUI", attachment_in_use, read_attachment},
                   {"app.ropeway.gimmick.action.GimmickCircuitPuzzle", body_in_use, read_circuit},
-                  {"app.ropeway.gimmick.action.GimmickMobileBookShelf", body_in_use, read_shelves},
-                  {"app.ropeway.gimmick.action.GimmickElectricTransformer", body_in_use, read_switchboard},
+                  {"app.ropeway.gimmick.action.GimmickMobileBookShelf", shelves_in_use, read_shelves},
+                  {"app.ropeway.gimmick.action.GimmickElectricTransformer", switchboard_in_use, read_switchboard},
                   {"app.ropeway.gimmick.action.GimmickWordBlock", body_in_use, read_blocks},
-                  {"app.ropeway.gimmick.action.GimmickMedicineMachine", body_in_use, read_dispenser}};
+                  {"app.ropeway.gimmick.action.GimmickMedicineMachine", dispenser_in_use, read_dispenser},
+                  {"app.ropeway.gimmick.action.GimmickNumberLockSeized", spare_key_in_use, read_spare_key}};
 
 Kind* g_active = nullptr;        // of the table above, never an object of the game
 std::string g_active_name;
@@ -429,14 +453,19 @@ bool read_signal(Object* box, View& out) {
     signal.tab = game::int_field(box, "_CorrectIndex", -1);
     if (signal.tab < 0 || signal.tab > 4) return missing("signal box", "_CorrectIndex");
     const char* units[] = {"_UnitA", "_UnitB"};
-    const float now[] = {game::get_number(box, "get_CurPhaseA"), game::get_number(box, "get_CurPhaseB")};
-    const float drawn[] = {game::get_number(box, "get_CorrectPhaseA"), game::get_number(box, "get_CorrectPhaseB")};
+    // As given to the drawing: own A and B, then the two to reach. get_CurPhaseA is folded, so it also fits where the waves do not.
+    int count = 0;
+    float phase[4];
+    const char* phases = elements(game::object_field(box, "_CurPhase"), count);
+    if (!phases || count < 4) return missing("signal box", "_CurPhase");
+    std::memcpy(phase, phases, sizeof phase);
     for (int i = 0; i < 2; ++i) {
         Object* unit = game::object_field(box, units[i]);
         signal.steps[i] = game::int_field(unit, "Level", 0), signal.dial[i] = game::int_field(unit, "Phase", -1);
         if (signal.steps[i] <= 0 || signal.dial[i] < 0) return missing("signal box", units[i]);
         // The wave to reach is drawn beside the own one, so whether they lie on each other is seen.
-        signal.fits[i] = std::isfinite(now[i]) && std::isfinite(drawn[i]) && std::abs(now[i] - drawn[i]) < 0.01f;
+        const float apart = std::fmod(std::abs(phase[i] - phase[i + 2]), 2.0f);  // the waves repeat every 2
+        signal.fits[i] = std::isfinite(apart) && std::min(apart, 2 - apart) < 0.02f;
     }
     signal.done = flag(box, "_CurCorrected");
     out = view(signal);
@@ -502,7 +531,7 @@ bool look_at_charge(const Vec3&) {
 }
 
 // Screens that show only a colour or a sign, when that changes before the player's eyes.
-bool look_at_screens(const char* type, const char* const* words, int states, const Vec3& feet) {
+bool look_at_screens(const char* type, const char* const* words, int states, const Vec3& feet, std::string (*first)(Object* body) = nullptr) {
     Object* all = game::all_of(type);
     const int count = std::min(game::count(all), 60);
     for (int i = 0; i < count; ++i) {
@@ -515,14 +544,23 @@ bool look_at_screens(const char* type, const char* const* words, int states, con
         snprintf(id, sizeof id, "%s@%.1f,%.1f,%.1f", game::get_text(body, "get_Name").c_str(), at.x, at.y, at.z);
         if (g_screens.size() > 100) g_screens.clear();
         const auto [before, is_new] = g_screens.try_emplace(id, state);
+        if (is_new && first) if (const std::string seen = first(body); !seen.empty()) say(seen, false);
         if (!is_new && before->second != state && state >= 0 && state < states) say(words[state], false);
         before->second = state;
     }
     return count > 0;
 }
+// The level a wristband needs stands large on the screen. The four kinds of screen are told apart by their name, ...01A to ...04A.
+std::string reader_level(Object* body) {
+    static constexpr const char* kLevels[] = {"level 1, Visitor", "level 2, General Staff", "level 3, Senior Staff", "level 4, Administrator"};
+    const std::string name = game::get_text(body, "get_Name");
+    const size_t at = name.find("WristTagMachine0");
+    const int level = at == std::string::npos || at + 16 >= name.size() ? 0 : name[at + 16] - '0';
+    return level >= 1 && level <= 4 ? std::string("Reader, ") + kLevels[level - 1] : "";
+}
 bool look_at_readers(const Vec3& feet) {
     static constexpr const char* kWords[] = {"", "", "Reader: accepted", "Reader: refused", "Reader: locked", "Reader: no power"};  // StateType
-    return look_at_screens("app.ropeway.gui.GimmickWristTagReaderGuiBehavior", kWords, 6, feet);
+    return look_at_screens("app.ropeway.gui.GimmickWristTagReaderGuiBehavior", kWords, 6, feet, reader_level);
 }
 bool look_at_sprinkler(const Vec3& feet) {
     static constexpr const char* kWords[] = {"", "", "", "Sprinkler: working", "Sprinkler: error, empty", "Sprinkler: error, temperature"};  // StateType
@@ -547,14 +585,14 @@ bool look_at_wiring(const Vec3& feet) {
         if (type < 1 || type > 3 || !flag(node, "_OldDisp") || !game::position(body, at)) continue;
         const float rate = game::get_number(node, "calcCapacityRate");  // the ring that fills while the tool is held on it
         const int quarter = std::isfinite(rate) ? std::clamp((int)(rate * 4), 0, 4) : 0;
-        const std::string state = game::get_bool(node, "get_IsFinishState", false) ? "done" : quarter ? std::to_string(quarter * 25) + " percent" : "";
+        const std::string state = game::get_bool(node, "get_IsFinishState", false) ? "done" : quarter ? std::to_string(quarter * 25) + " percent" : flag(node, "_CurPower") ? "has power" : "no power";  // shown by its colour
         const std::string id = game::get_text(body, "get_Name");
         const auto before = g_nodes.find(id);
         if (before != g_nodes.end() && before->second != state && !state.empty()) change = std::string(kWords[type]) + ", " + state;
         const float away = std::hypot(at.x - feet.x, at.y - feet.y, at.z - feet.z);
         if (before == g_nodes.end() && away < nearest_away) {
             const nav::Live live{true, {feet.x, feet.y, feet.z}, std::atan2(ahead.x, ahead.z), false};
-            nearest_away = away, nearest = puzzle_words::nearby(kWords[type], nav::Guide::direction(live, {at.x, at.y, at.z}), away);
+            nearest_away = away, nearest = puzzle_words::nearby(std::string(kWords[type]) + ", " + state, nav::Guide::direction(live, {at.x, at.y, at.z}), away);
         }
         shown.emplace(id, state);
     }
