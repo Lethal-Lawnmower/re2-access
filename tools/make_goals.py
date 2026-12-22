@@ -9,7 +9,7 @@ Lines, fields separated by tabs, ids as 32 hex digits in memory order:
   P flag                          a part is done when this flag is on; the last one ends the objective
   T area who x y z wait-flag      a place for this part; who: L, C or * ; wait-flag: the place counts until it is on, or -
   S area other x y z              here one area goes over into the other
-  N area who x y z until words    what has to be done before the part's places count, in this order; area -: no place, only words
+  N area who x y z until words items    what has to be done before the part's places count, in this order; area -: no place, only words
   G area gate open                a shutter or a lift of the map: open while this condition is true
   R area who x y z other x y z open   a lift or a scene takes the player from the first area to the other
   H area door ax ay az bx by bz   places beside a door that opens differently from its sides A and B
@@ -107,6 +107,11 @@ def places(flag, depth=0):
     return list(best.values())
 
 
+def task(w, a, at, until, words):
+    needs = re.search(r"\s*\[([\d,]+)\]$", words)
+    return "\t".join(map(str, ("N", a or "-", w, *(at or (0, 0, 0)), condition(until), (words[:needs.start()] if needs else words) or "-", needs[1] if needs else "-")))
+
+
 lines, parts, without = [], 0, []
 for p in data["purposes"]:
     if p["start"][0].startswith("Lost"): continue
@@ -121,13 +126,13 @@ for p in data["purposes"]:
             if flag in BEFORE_A_SCENE: found = places(BEFORE_A_SCENE[flag]) + found
             if flag in TARGETS: found = [(a, w, at, "-") for w, a, at in TARGETS[flag]]
             used.add(flag)
-            for w, a, at, until, words in TASKS.get(flag, []): lines.append("\t".join(map(str, ("N", a or "-", w, *(at or (0, 0, 0)), condition(until), words or "-"))))
+            lines += [task(*t) for t in TASKS.get(flag, [])]
             if not found: without.append(flag)
             lines += [f"T\t{a}\t{w}\t{at[0]}\t{at[1]}\t{at[2]}\t{ids.get(f, '-')}" for a, w, at, f in found]
     if p["start"][0] in PARTS:
         flag, tasks = PARTS[p["start"][0]]
         lines.append(f"P\t{ids[flag]}")
-        for w, a, at, until, words in tasks: lines.append("\t".join(map(str, ("N", a or "-", w, *(at or (0, 0, 0)), condition(until), words or "-"))))
+        lines += [task(*t) for t in tasks]
 
 maps = {a: json.loads((navi / f"{a}.json").read_text()) for a in sorted(AREAS)}
 middles = {a: np.array([np.mean(corners, axis=0) for corners in m["points"]]) for a, m in maps.items()}

@@ -35,6 +35,12 @@ bool condition_of(const std::string& text, Condition& condition) {
     }
     return !condition.empty();
 }
+std::vector<int> numbers(const std::string& text) {  // "80,81"; "-": none
+    std::vector<int> all;
+    std::istringstream in(text);
+    for (std::string one; std::getline(in, one, ',');) if (const int n = std::atoi(one.c_str()); n > 0) all.push_back(n);
+    return all;
+}
 void flags_of(const Condition& condition, std::set<Id>& all) { for (const auto& group : condition) for (const Term& t : group) if (!t.item) all.insert(t.flag); }
 bool fits(char who, char player) { return who == '*' || player == '*' || who == player; }
 
@@ -54,7 +60,7 @@ bool Story::read_goals(const std::string& text) {
         else if (f[0] == "A" && f.size() == 2 && !objectives_.empty() && id_of(f[1], a)) objectives_.back().titles.push_back(a);
         else if (f[0] == "P" && f.size() == 2 && !objectives_.empty() && id_of(f[1], a)) objectives_.back().parts.push_back({a, {}});
         else if (f[0] == "T" && f.size() == 7 && !objectives_.empty() && !objectives_.back().parts.empty() && id_of(f[6], a)) objectives_.back().parts.back().targets.push_back({f[1], f[2][0], spot(3), a});
-        else if (f[0] == "N" && f.size() == 8 && !objectives_.empty() && !objectives_.back().parts.empty() && condition_of(f[6], when)) objectives_.back().parts.back().tasks.push_back({f[1] == "-" ? "" : f[1], f[2][0], spot(3), when, f[7] == "-" ? "" : f[7]});
+        else if (f[0] == "N" && (f.size() == 8 || f.size() == 9) && !objectives_.empty() && !objectives_.back().parts.empty() && condition_of(f[6], when)) objectives_.back().parts.back().tasks.push_back({f[1] == "-" ? "" : f[1], f[2][0], spot(3), when, f[7] == "-" ? "" : f[7], f.size() == 9 ? numbers(f[8]) : std::vector<int>{}});
         else if (f[0] == "G" && f.size() == 4 && condition_of(f[3], when)) gates_[{f[1], f[2]}] = when;
         else if (f[0] == "S" && f.size() == 6) passages_.emplace(f[2], Passage{f[1], spot(3), spot(3), '*'});
         else if (f[0] == "R" && f.size() == 11 && condition_of(f[10], when)) passages_.emplace(f[6], Passage{f[1], spot(3), spot(7), f[2][0], when});
@@ -118,7 +124,7 @@ std::vector<Target> Story::open_targets(const Objective& o, char who, const IsOn
     const auto take = [&](const Part& p) {
         for (const Task& s : p.tasks) {
             if (!fits(s.who, who) || met(s.until, on, held)) continue;
-            if (!s.area.empty()) { all.push_back({s.area, s.who, s.at, Id{}, s.words}); return; }
+            if (!s.area.empty()) { all.push_back({s.area, s.who, s.at, Id{}, s.words, s.needs}); return; }
             waits = true;
             if (hint && hint->empty()) *hint = s.words;
             return;

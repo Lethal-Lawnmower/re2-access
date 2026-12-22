@@ -14,7 +14,7 @@ LARGE_GEAR = ("*", "rpd", (15.26, 11.62, -13.41), "item:130|hasSm73_152|SceGimmi
 SHELVES_DONE = "SceGimmickFlag_2_1_032|SceGimmickFlag_2_1_034|SceGimmickFlag_2_1_523"
 def shelves(who): return [
     (who, "rpd", (-30.08, 0.86, -3.93), "item:79|hasSm73_100|SceGimmickFlag_2_1_124|" + SHELVES_DONE, "item"),
-    (who, "rpd", (-18.21, 5.2, -14.25), "SceGimmickFlag_2_1_124|" + SHELVES_DONE, "shelves, one lacks a handle"),
+    (who, "rpd", (-18.21, 5.2, -14.25), "SceGimmickFlag_2_1_124|" + SHELVES_DONE, "shelves, one lacks a handle [79]"),
     (who, "rpd", (-18.21, 5.2, -14.25), SHELVES_DONE, "puzzle, shelves to push"),
 ]
 # Leon's way: the shutter on the 2nd floor east, stairs to the 3rd floor, the ladder of the terrace (it breaks under him on the way down). From the
@@ -24,7 +24,7 @@ PIPES = ("rpd", (23.1, 1.0, -23.4), "SceGimmickFlag_2_1_508|" + FIRE_OUT, "switc
 DRAIN = ("rpd", (32.85, 6.0, -9.5), FIRE_OUT, "lever")
 LEON_EAST = [
     ("L", "rpd_b1", (-47.26, -4.09, 23.08), "item:80|SceGimmickFlag_2_1_251", "item"),                       # the crank; a1 needs it as well
-    ("L", "rpd", (27.63, 5.2, -8.85), "SceGimmickFlag_2_1_251", "shutter, hole for a crank"),
+    ("L", "rpd", (27.63, 5.2, -8.85), "SceGimmickFlag_2_1_251", "shutter, hole for a crank [80]"),
     ("L", *LARGE_GEAR[1:3], LARGE_GEAR[3] + "|SceGimmickFlag_2_1_515", "item"),                              # gone down without it: later, see CLOCK
     ("L", *PIPES),
     ("L", "rpd", (17.73, 1.56, -33.85), "item:160|hasSm73_300|DoorFlag_2_1_004", "item"),
@@ -37,11 +37,11 @@ CLOCK = [
     ("C", *PIPES), ("C", *DRAIN),  # her keys open the way to the gear from the lift; back into the house she needs this too
     *shelves("C"),
     # The stairs have no flag of their own: the gear is gone from the hand, or the small one from upstairs was taken. Inferred.
-    ("*", "rpd", (-11.76, 11.58, 3.99), "item:129|hasSm73_151|hasSm73_152+!item:130|SceGimmickFlag_2_1_523", "gap in a wall panel, beside raised stairs"),
+    ("*", "rpd", (-11.76, 11.58, 3.99), "item:129|hasSm73_151|hasSm73_152+!item:130|SceGimmickFlag_2_1_523", "gap in a wall panel, beside raised stairs [130]"),
     ("*", "rpd", (-21.0, 14.0, 6.2), "item:129|hasSm73_151|SceGimmickFlag_2_1_523", "machine with gears, up the stairs"),
-    ("*", "rpd", (-20.4, 10.4, 5.2), "SceGimmickFlag_2_1_521|SceGimmickFlag_2_1_523", "machine with gears, lower part"),
+    ("*", "rpd", (-20.4, 10.4, 5.2), "SceGimmickFlag_2_1_521|SceGimmickFlag_2_1_523", "machine with gears, lower part [129]"),
     ("*", "rpd", (-11.76, 11.58, 3.99), "item:130|SceGimmickFlag_2_1_520|SceGimmickFlag_2_1_523", "wall panel beside the stairs"),  # take the large gear out again
-    ("*", "rpd", (-21.0, 14.0, 6.2), "SceGimmickFlag_2_1_523", "machine with gears, upper part"),  # large above, small below: Correct shows exactly those two
+    ("*", "rpd", (-21.0, 14.0, 6.2), "SceGimmickFlag_2_1_523", "machine with gears, upper part [130]"),  # large above, small below: Correct shows exactly those two
     ("*", "rpd", (-17.39, 10.4, 6.0), "hasSm73_157|hasSm73_147", "item, beside the fallen bell"),  # falls from 13.69; where it comes to lie is inferred
     ("*", None, None, "PurposeFlag_100_a0", LOOK),  # 157 holds 147: inferred, no combining table was read
 ]
@@ -89,7 +89,7 @@ TASKS = {
         ("*", "rpd", (36.6, 0, 5.1), "item:244|hasSm73_726", "item"),                                            # opens doors 020, 025 and 005
         ("*", "rpd", (14.62, 0.95, 5.85), "item:86|hasSm73_107|SceGimmickFlag_2_1_111", "item"),
         ("*", "rpd", (-34.6, 0.94, -11.05), "item:34|hasSm70_203|item:31|SceGimmickFlag_2_1_214|SceGimmickFlag_2_1_203", "item"),
-        ("*", "rpd", (-23.92, 5.2, -23.61), "SceGimmickFlag_2_1_111", "pipe without a wheel, steam"),
+        ("*", "rpd", (-23.92, 5.2, -23.61), "SceGimmickFlag_2_1_111", "pipe without a wheel, steam [86]"),
         ("*", "rpd", (-33.66, 6.24, -11.95), "item:35|hasSm70_204|item:31|SceGimmickFlag_2_1_214|SceGimmickFlag_2_1_203", "item"),
         ("*", None, None, "item:31|hasSm70_200|SceGimmickFlag_2_1_214|SceGimmickFlag_2_1_203", LOOK),                # 34 + 35 = 31: inferred from the names
         ("*", "rpd", (-33.2, 10.4, -1.1), "SceGimmickFlag_2_1_203", "barricade with a box on it"),
@@ -119,11 +119,11 @@ TASKS = {
     "PurposeFlag_100_a0": [
         ("L", "rpd_b1", (23.5, -3.3, -9.0), "SceFlag_3_1_024", "power panel with switches"),
         ("L", "rpd", (36.42, 0.57, -7.45), "item:240|item:241|SceGimmickFlag_2_1_524", "item"),
-        ("L", "rpd", (37.78, 1.23, -1.25), "SceGimmickFlag_2_1_524", "fuse box"),
+        ("L", "rpd", (37.78, 1.23, -1.25), "SceGimmickFlag_2_1_524", "fuse box [240,241]"),
     ] + CLOCK,
     "PurposeFlag_100_a1": [
         ("L", "rpd_b1", (-47.26, -4.09, 23.08), "item:80|hasSm73_101|SceFlag_3_1_104", "item"),
-        ("L", "rpd_b1", (30.56, -5.7, 0.99), "SceFlag_3_1_104", "shutter, hole for a crank"),
+        ("L", "rpd_b1", (30.56, -5.7, 0.99), "SceFlag_3_1_104", "shutter, hole for a crank [80]"),
         ("L", "rpd_b1", (37.93, -3.91, -6.24), "hasSm73_158|hasSm73_148", "item"),
         ("C", "rpd_b1", (33.67, -5.69, 3.10), "item:119|hasSm73_140", "drawer in the wall, item"),
         ("C", "rpd_b1", (-4.49, -5.69, -20.31), "SceFlag_3_1_506", "lever"),
@@ -143,11 +143,11 @@ TASKS = {
 
     # 12: Leon, out through the garage
     "PurposeFlag_115_p": [
-        ("L", "rpd_b1", (-11.14, -4.94, -11.64), "SceFlag_3_1_504", "card reader"),
+        ("L", "rpd_b1", (-11.14, -4.94, -11.64), "SceFlag_3_1_504", "card reader [83]"),
     ],
     # 18: Claire, the same
     "PurposeFlag_170_p": [
-        ("C", "rpd_b1", (-11.14, -4.94, -11.64), "SceFlag_3_1_504", "card reader"),
+        ("C", "rpd_b1", (-11.14, -4.94, -11.64), "SceFlag_3_1_504", "card reader [83]"),
     ],
 }
 

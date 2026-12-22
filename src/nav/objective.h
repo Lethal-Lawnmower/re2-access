@@ -22,9 +22,9 @@ inline int taken_item(const Id& id) {
 struct Term { bool item = false, negated = false; Id flag{}; int id = 0; };
 using Condition = std::vector<std::vector<Term>>;
 
-struct Target { std::string area; char who; Spot at; Id until; std::string words = {}; };  // who: L, C or *; counts until this flag is on (all zero: always)
+struct Target { std::string area; char who; Spot at; Id until; std::string words = {}; std::vector<int> needs = {}; };  // who: L, C or *; counts until this flag is on (all zero: always)
 // What has to be done first, one after the other. Without an area there is no place to lead to: then `words` are said, or nothing.
-struct Task { std::string area; char who; Spot at; Condition until; std::string words; };
+struct Task { std::string area; char who; Spot at; Condition until; std::string words; std::vector<int> needs = {}; };  // needs: one of these items is used there
 struct Part { Id done; std::vector<Target> targets; std::vector<Task> tasks = {}; };
 struct Objective { Id text, start; std::vector<Part> parts; std::vector<Id> titles = {}; };      // the last part ends it
 struct KeyPlace { std::string area; char who; int item; Spot at; Id taken; };

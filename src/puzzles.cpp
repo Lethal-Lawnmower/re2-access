@@ -602,14 +602,40 @@ bool look_at_wiring(const Vec3& feet) {
     return true;
 }
 
+// Things that move or change before the player's eyes and have a flag of their own. Only near them, and only when it changes.
+struct Moving { const char* flag; const char* on; const char* off; Vec3 at; float within; int state = -1; };
+Moving g_moving[] = {
+    {"2efc38ac381a204eab3b3820d83db8d5", "Under the table", "Out from under the table", {52.7f, 4.7f, -207.5f}, 6},
+    {"a2eb94942104114ab87fb80c6c7a28ae", "Container moves away", "Container stands off to the side", {-72, -54.8f, -11}, 22},
+    {"2e22a9219bbc634fa935807e9d76810d", "Container swings in", "Container is back", {-72, -54.8f, -11}, 22},
+    {"c8003f9ca46ea7489ef1dfeaaf641174", "Bridge lies across", nullptr, {-38, -49.2f, -39}, 15},
+    {"801ffb4d7f2e9645ac51722b07bf3579", "Bridge goes up", "Bridge comes down", {11.8f, -43, -31.3f}, 12},
+    {"9edb65bef46f414bafc777a196b813ef", "A shutter opens", "A shutter closes", {-97, -59.8f, -28}, 12},
+    {"48cea0ee3ccf114ca3ec5a6dd09f6478", "A shutter opens", "A shutter closes", {-101.2f, -59.8f, -24.7f}, 12},
+    {"0dce0c4bb8167748a9f92e31d97a7dba", "A shutter opens", "A shutter closes", {-103.3f, -59.8f, -31}, 12},
+    {"2855a446a9a4724aa3954b0d3195f9b7", "A shutter opens", "A shutter closes", {-101.2f, -57, -22.8f}, 12},
+    {"1760e5597346444fa098b13d24f69edf", "A shutter opens", "A shutter closes", {-91.6f, -59.8f, -25.9f}, 12},
+    {"55732eb3573cc34583cb237d344eafeb", "On the map of the panel the lock at the ladder opens", nullptr, {58.5f, 0, 7.6f}, 6},
+    {"01e08ae899a44d4dbd1c198c5c53e01b", "On the map of the panel the lock at the solution dispenser opens", nullptr, {58.5f, 0, 7.6f}, 6}};
+bool look_at_moving(const Vec3& feet) {
+    for (Moving& m : g_moving) {
+        if (std::hypot(m.at.x - feet.x, m.at.y - feet.y, m.at.z - feet.z) > m.within) { m.state = -1; continue; }
+        const int state = game::flag_on(m.flag);
+        if (m.state >= 0 && state != m.state) if (const char* words = state ? m.on : m.off) say(words, false);
+        m.state = state;
+    }
+    return true;
+}
+
 struct Watch { bool (*look)(const Vec3& feet); ULONGLONG every; ULONGLONG next = 0; };
-Watch g_watches[] = {{look_at_escape, 500}, {look_at_charge, 300}, {look_at_readers, 500}, {look_at_sprinkler, 500}, {look_at_wiring, 400}};
+Watch g_watches[] = {{look_at_escape, 500}, {look_at_charge, 300}, {look_at_readers, 500}, {look_at_sprinkler, 500}, {look_at_wiring, 400}, {look_at_moving, 300}};
 
 bool g_known = false;  // there is something to forget
 void forget() {
     let_go();
     g_hand_teller.reset(), g_plate.clear();
     g_escape.reset(), g_charge.reset(), g_screens.clear(), g_nodes.clear();
+    for (Moving& moving : g_moving) moving.state = -1;
     for (Kind& kind : g_kinds) kind.next = 0;
     for (Watch& watch : g_watches) watch.next = 0;
 }

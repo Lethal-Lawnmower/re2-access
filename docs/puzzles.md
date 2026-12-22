@@ -96,5 +96,4 @@ Seven agents, reports with spoilers in `private/sweep2/`. Changed after it:
 
 - The second fight against G with the crane, and the panel of the cooling system.
 - That an item was refused by a device, and slots that cannot be combined: no field was found that says so for certain.
-- Claire in the orphanage: which way the light of the pursuer points, and whether the child is under the table.
 - The lock and unlock buttons of the car key.

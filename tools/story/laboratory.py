@@ -58,7 +58,7 @@ TASKS = {
         EAST_BRIDGE,
         ("*", LAB, (58.46, -0.02, 7.63), "SceFlag_8_1_107|" + COOLED, "control panel"),        # the other code: the ladder
         ("*", LAB, (40.33, 1.21, 36.55), "hasSm73_424|" + POWER_EAST, "item"),                                 # inferred: "_1st" is its place in the first scenario
-        ("*", LAB, (92.67, -7.68, 35.58), POWER_EAST, "switchbox"),
+        ("*", LAB, (92.67, -7.68, 35.58), POWER_EAST, "circuit breaker [189]"),
         ("*", LAB, (64.23, -0.02, 9.86), "hasSm73_414|" + FILLED, "machine with an item"),
         ("*", LAB, (71.88, -2.6, 9.21), FILLED, "machine to fill the item"),
         ("*", LAB, (79.7, -8.04, 44.09), COOLED, "cooling machine"),
@@ -74,12 +74,12 @@ TASKS = {
     # Objectives 25 (L) and 27 (C): the west wing. The switchbox needs the same tool as the one in the east wing.
     "PurposeFlag_240_p": [
         ("L", LAB, (-4.35, 0.78, 9.02), "SceFlag_8_1_199", READER),
-        ("L", LAB, (-51.03, 1.22, 17.57), POWER_WEST, "switchbox"),
+        ("L", LAB, (-51.03, 1.22, 17.57), POWER_WEST, "circuit breaker [189]"),
         ("L", LAB, (-118.0, 0.0, 33.6), "CF720_End", "storage machine"),
     ],
     "PurposeFlag_260_p": [
         ("C", LAB, (-4.35, 0.78, 9.02), "SceFlag_8_1_199", READER),
-        ("C", LAB, (-51.03, 1.22, 17.57), POWER_WEST, "switchbox"),
+        ("C", LAB, (-51.03, 1.22, 17.57), POWER_WEST, "circuit breaker [189]"),
         ("C", LAB, (-118.0, 0.0, 33.6), "CF720_End", "storage machine"),
     ],
     # Objectives 26 (L) and 28 (C): back. A scene on the bridge throws the player into the arena below; a lift leads out once the fight is over.
@@ -98,7 +98,7 @@ TASKS = {
         ("L", LOW, (22.23, -96.72, -5.56), "SceFlag_8_1_312", ""),                               # this area on the way unlocks door 03
         ("L", LOW, (52.59, -96.27, 8.42), "CF780_End", ""),
         ("L", LOW, (47.1, -101.6, 16.1), "hasSm73_418|SceFlag_8_4_075", "item"),                 # stands at 45.9; the floor west of it lies behind a wall
-        ("L", LOW, (52.4, -101.6, 28.4), "SceFlag_8_4_075", "lever"),                            # at 53.5; the nearest floor there is outside the hall
+        ("L", LOW, (52.4, -101.6, 28.4), "SceFlag_8_4_075", "lever [183]"),                            # at 53.5; the nearest floor there is outside the hall
         ("L", *QUIET, "CF800_End|CF810_End", ""),                                                # ride and fight
         ("L", *QUIET, "CF810_End", "a weapon lies on the floor"),                                # inferred: it is there from the end of scene CF800; it moves with the lift, so no place
         ("L", LOW, (243.94, -209.49, 51.65), "SceFlag_8_4_520", ""),
@@ -108,7 +108,7 @@ TASKS = {
         ("C", LOW, (30.2, -96.2, -5.4), "SceFlag_8_4_010", "door, look at it"),
         ("C", *QUIET, "SceFlag_8_4_013", ""),                                                    # fight until the door is opened from the other side
         ("C", LOW, (56.92, -94.22, 65.11), "hasSm73_418|SceFlag_8_1_407", "item"),
-        ("C", LOW, (51.68, -96.36, 77.38), "SceFlag_8_1_407", "lever"),
+        ("C", LOW, (51.68, -96.36, 77.38), "SceFlag_8_1_407", "lever [183]"),
         ("C", LOW, (52.38, -96.24, 71.61), "SceFlag_8_4_510", ""),
         ("C", *QUIET, "SceFlag_8_1_306", ""),                                                    # fight and scene
     ],

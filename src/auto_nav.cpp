@@ -299,6 +299,14 @@ void ask(const Spot& feet) {
         g_hint = hint;
         if (!hint.empty() && following()) speech::say("Objective, " + hint, false);
     }
+    // What is used at the next place was picked up, but is not in the inventory.
+    static std::string missed;
+    std::string lacks;
+    for (const nav::Target& t : q.targets)
+        if (std::any_of(t.needs.begin(), t.needs.end(), [&](int i) { return g_taken.has(i); }) && std::none_of(t.needs.begin(), t.needs.end(), held)) lacks = t.words;
+    static ULONGLONG since = 0;  // just used, the item is gone a moment before the game notes what it did
+    if (lacks != missed) missed = lacks, since = GetTickCount64();
+    else if (since && !lacks.empty() && GetTickCount64() - since > 6000 && following()) since = 0, speech::say("Objective, " + lacks + ". The item for it is not in your inventory, it may be in an item box", false);
     if (q.targets.empty()) { log_changed(objective ? "objective without a known place" : "no objective shown, or one that is not in the list"); g_shown.step = {}; g_shown.nearest.reset(); forget(); return; }
     for (const auto& [name, map] : g_story.maps()) {
         const bool possible = std::any_of(q.targets.begin(), q.targets.end(), [&, &area = name](const nav::Target& t) { return joined(t.area, area); });

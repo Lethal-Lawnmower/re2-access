@@ -125,8 +125,15 @@ std::string word_for(const std::string& fixed) {
     // The lockers of the deposit room have their number painted beside the door.
     if (const size_t at = fixed.find("ElectronicLocker01A_"); at != std::string::npos && fixed.size() >= at + 23 && std::all_of(fixed.begin() + at + 20, fixed.begin() + at + 23, [](unsigned char c) { return std::isdigit(c); }))
         return "Locker " + fixed.substr(at + 20, 3);
-    for (const Word& w : {Word{"WhiteBoard", "Whiteboard"}, {"TypeWriter", "Typewriter"}, {"Typewriter", "Typewriter"}, {"ItemBox", "Item box"}, {"ItemLocker", "Item box"}, {"Ladder", "Ladder"}, {"Elevator", "Lift"}, {"Locker", "Locker"}, {"Drawer", "Drawer"},
-                          {"Switch", "Switch"}, {"Lever", "Lever"}, {"HintMes", "Note on the board"}, {"File", "Document"}, {"DialLock", "Dial lock"}, {"Door", "Door"}, {"Window", "Window"}, {"PlugPlace", "Socket"}, {"MoveShelf", "Shelf"}, {"RickerShelf", "Shelf"}, {"NotePc", "Laptop"}, {"Shutter", "Shutter"}})
+    for (const Word& w : {Word{"WhiteBoard", "Whiteboard"}, {"ElevatorLever", "Lever"}, {"MoveSwitchBoard", "Cabinet"}, {"MortuaryLockerTray", "Morgue drawer"}, {"MobileBookShelf", "Bookshelf"},
+                          {"goEast", "Shutter, half open"}, {"EastToHall", "Shutter, half open"}, {"CFPlay_EV100", "Computer"}, {"EnterRPD", "Gate"}, {"EnterStore", "Door"}, {"FirstZombie", "Door"},
+                          {"LookMarvin", "Wounded police officer"}, {"Lookmarvin", "Wounded police officer"}, {"JumpDown", "Edge to jump down"}, {"AdaSexyFall", "Edge to jump down"},
+                          {"CardReader", "Card reader"}, {"PatrolCar", "Police car"}, {"SafeBox", "Safe"}, {"LeonDesk", "Desk"}, {"WeskerDesk", "Desk"}, {"FixturesStorehouse", "Weapons locker"},
+                          {"GoThroughMotion", "Window to climb through"}, {"MagicMirrorNorikoe", "Opening in the wall"}, {"GvirusStorage", "Storage machine"}, {"Toilet", "Toilet stall"},
+                          {"FireAlar", "Fire alarm"}, {"FilmPoster", "Poster"}, {"GetMap", "Map"}, {"WordBlock", "Box with picture blocks"}, {"OrphanageChest", "Chest"}, {"EastOfficeBarricade", "Barricade"},
+                          {"GunShopFence", "Fence"}, {"Em9000AddItem_Key", "Key"}, {"OtherSearch", "Something to look at"}, {"PlayCamera", "Something to look at"},
+                          {"TypeWriter", "Typewriter"}, {"Typewriter", "Typewriter"}, {"ItemBox", "Item box"}, {"ItemLocker", "Item box"}, {"Ladder", "Ladder"}, {"Elevator", "Lift"}, {"Locker", "Locker"}, {"Drawer", "Drawer"},
+                          {"Switch", "Switch"}, {"Lever", "Lever"}, {"HintMes", "Note on the board"}, {"File", "Document"}, {"DialLock", "Dial lock"}, {"Door", "Door"}, {"Window", "Window"}, {"PlugPlace", "Socket"}, {"MoveShelf", "Shelf"}, {"RickerShelf", "Shelf"}, {"NotePc", "Laptop"}, {"Shutter", "Shutter"}, {"Lift", "Lift"}})
         if (fixed.find(w.part) != std::string::npos) return w.word;
     return "Object";
 }
@@ -440,7 +447,7 @@ void look(const Vec3& eye, const Vec3& ahead) {
         std::vector<rays::Hit> hits;
         ++rays;
         if (!rays::cast(eye, {t.at.x, t.at.y + 0.1f, t.at.z}, rays::Filter::walls, false, hits)) continue;
-        t.seen = hits.empty() || hits[0].distance > away - 0.4f;
+        t.seen = hits.empty() || hits[0].distance > away - (t.group == Group::Objects ? 0.7f : 0.4f);  // devices are let into walls: the switchboard was never noticed
         // A typewriter stands behind things on a desk (test 23: never noticed). Its place is in view when the air above it is.
         if (!t.seen && landmark(t.name) && rays::cast(eye, {t.at.x, t.at.y + 1.0f, t.at.z}, rays::Filter::walls, false, hits)) t.seen = hits.empty() || hits[0].distance > away - 0.4f;
         if (t.seen) log_write("seen: %s, %s", t.name.c_str(), last.c_str());

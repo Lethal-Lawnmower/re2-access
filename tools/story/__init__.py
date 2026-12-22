@@ -7,6 +7,7 @@ A condition is a text: flag names and "item:80" (carried), "!" for not, "+" for 
 TASKS    {part's end flag: [(who, area, place, until, words)]}   in the order they are done. who: L, C or *. Only the first whose `until` is not
          true counts. area and place None: nothing to walk to; `words` are said once, or nothing if they are "" (a fight, a ride).
          After the last one the part's ordinary places count.
+         Item numbers in brackets at the end of `words` are not said: one of them is needed there. If it was picked up but is not carried, the mod says so.
 TARGETS  {part's end flag: [(who, area, place)]}                 replaces the places make_goals.py finds by itself
 BARRIERS [(area, name, place, radius, open, (from, to))]         the cells within `radius` metres are shut until `open`.
          make_maps.py checks with `from` and `to` that the barrier lies on the shortest way between them. name: what is spoken, "Shutter".

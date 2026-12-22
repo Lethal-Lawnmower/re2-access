@@ -97,5 +97,5 @@ Not proved: that the inferred ends of tasks hold in play, where to stand at the 
 - **`walker_trial` had skipped parts**; see above. The random trial and the strict one now also play what scenes do (ladder, fall, car).
 - **Review of the new code**: a barrier the player stood in was offered as "can be opened"; the place before a doorway was looked at too seldom; doors known to one of two overlapping maps were walked round through the other (now both know them); a door seen open beat a lock that closed later; hints were not said again after loading. Fixed. Planning keeps its fields: about a third of the time.
 - **Sewers and companion part**: two hacks were missing, one finished task opened again; the plug puzzle was called done too early. **Laboratory**: the east bridge when the objective begins by the west reader. **Orphanage**: a key that can only be taken at one moment.
-- Not done: an item that lies in the item box is not named as such; the guide goes on to the place where it is needed.
+- A needed item that was picked up but is not carried: the mod says that it is missing and may be in an item box. It does not know whether it is.
 

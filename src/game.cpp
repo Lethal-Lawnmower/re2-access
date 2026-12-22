@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "game.h"
 
+#include <cstdio>
 #include <windows.h>
 
 #include <cmath>
@@ -132,6 +133,15 @@ Object* static_object(const char* type, const char* name) {
     auto* field = holder ? holder->find_field(name) : nullptr;
     auto* at = field && field->is_static() ? (Object**)field->get_data_raw(nullptr) : nullptr;
     return at ? *at : nullptr;
+}
+bool flag_on(const char* hex) {
+    static auto* ask = reframework::API::get()->tdb()->find_method("app.ropeway.gamemastering.GlobalUserDataManager", "isOnBoolFlag(System.Guid)");
+    Object* flags = singleton("app.ropeway.gamemastering.GlobalUserDataManager");
+    unsigned char id[16];
+    for (int i = 0; i < 16; ++i) { unsigned byte = 0; if (sscanf(hex + 2 * i, "%2x", &byte) != 1) return false; id[i] = static_cast<unsigned char>(byte); }
+    if (!ask || !flags) return false;
+    const auto out = ask->invoke(flags, std::vector<void*>{id});
+    return !out.exception_thrown && out.byte;
 }
 int count(Object* list) {
     int n = 0;

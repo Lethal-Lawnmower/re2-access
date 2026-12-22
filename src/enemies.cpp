@@ -10,6 +10,7 @@
 #include "log.h"
 #include "rays.h"
 #include "settings.h"
+#include "speech.h"
 
 namespace re2a::enemies {
 using game::Object;
@@ -81,7 +82,33 @@ const Object* touched(const Vec3& eye, const Vec3& look) {
 }
 }  // namespace
 
-void forget() { g_enemies.clear(); g_fall.reset(), g_rise.reset(); }
+namespace {
+// The man in the orphanage finds the child with the lamp in his hand, so what decides is which way he is turned. Everybody sees that.
+constexpr const char* kSearcher = "app.ropeway.enemy.em9000.Em9000Think";
+constexpr float kTowards = 40, kAway = 75, kSearchHeard = 15;  // degrees, metres
+int g_turned = 0;                    // last said: 1 towards the player, 2 away
+uint32_t g_turned_at = 0, g_turning_since = 0;
+Object* searcher_body() {
+    Object* all = game::all_of(kSearcher);
+    return game::count(all) ? game::get(game::item(all, 0), "get_GameObject") : nullptr;
+}
+void watch_searcher(Object* body, const Vec3& at, const nav::Spot& feet, bool seen, uint32_t now) {
+    Vec3 front;
+    if (!seen || apart(at, {feet.x, at.y, feet.z}) > kSearchHeard || !game::get_vec3(game::get(body, "get_Transform"), "get_AxisZ", front)) { g_turning_since = 0; return; }
+    const float x = feet.x - at.x, z = feet.z - at.z, flat = std::hypot(x, z) * std::hypot(front.x, front.z);
+    if (flat < 0.01f) return;
+    const float off = std::acos(std::clamp((x * front.x + z * front.z) / flat, -1.0f, 1.0f)) * 57.29578f;
+    const int turned = off < kTowards ? 1 : off > kAway ? 2 : 0;
+    if (!turned || turned == g_turned) { g_turning_since = 0; return; }
+    if (!g_turning_since) g_turning_since = now;
+    if (now - g_turning_since < 200 || now - g_turned_at < 900) return;
+    g_turned = turned, g_turned_at = now, g_turning_since = 0;
+    speech::say(turned == 1 ? "Turned towards you" : "Turned away", turned == 1);
+    log_write("searcher: %s, %.0f degrees, %.0f metres", turned == 1 ? "towards" : "away", off, std::hypot(x, z));
+}
+}  // namespace
+
+void forget() { g_turned = 0; g_enemies.clear(); g_fall.reset(), g_rise.reset(); }
 
 std::optional<Change> take_fall() { return std::exchange(g_fall, std::nullopt); }
 std::optional<Change> take_rise() { return std::exchange(g_rise, std::nullopt); }
@@ -186,11 +213,20 @@ std::optional<Beep> on_frame(const nav::Spot& feet, bool aiming, uint32_t now) {
         static uint32_t pipe_at = 0;
         static bool pipe_near = false;
         if (static_cast<int32_t>(now - pipe_at) >= 0 || pipe_near) pipe_at = now + 2000, pipe_near = pipe() != nullptr;
-        for (int i = pipe_near ? -1 : 0, n = std::min(game::count(list), 64); i < n; ++i) {
-            Object* object = i < 0 ? pipe() : game::item(list, i);
+        static uint32_t searcher_at = 0;
+        static bool searcher_near = false;
+        if (static_cast<int32_t>(now - searcher_at) >= 0) searcher_at = now + 2000, searcher_near = searcher_body() != nullptr;
+        Object* searcher = searcher_near ? searcher_body() : nullptr;
+        bool searcher_listed = false;
+        const int in_list = std::min(game::count(list), 64);
+        for (int i = pipe_near ? -1 : 0, n = in_list + (searcher != nullptr); i < n; ++i) {
+            if (i == in_list && searcher_listed) break;
+            // He is asked for by himself in case the game does not count him among its active enemies.
+            Object* object = i < 0 ? pipe() : i == in_list ? game::component(searcher, kSearcher) : game::item(list, i);
             Object* body = game::get(object, "get_GameObject");
             Vec3 root, at;
             if (!body || !game::position(body, root) || apart(root, {feet.x, feet.y, feet.z}) > kFar || !chest_of(body, at)) continue;
+            if (searcher && body == searcher) searcher_listed = true;
             Enemy& e = g_enemies[object];
             if (!e.body || apart(root, e.walked_from) > kWalked) e.walked_from = root, e.walked_at = now;
             e.pipe = i < 0;
@@ -207,6 +243,7 @@ std::optional<Beep> on_frame(const nav::Spot& feet, bool aiming, uint32_t now) {
                 if (!e.seen) log_write("enemy: first noticed, %.0f metres", e.away);
                 e.seen = true, e.seen_at = now;
             }
+            if (searcher && body == searcher) watch_searcher(body, at, feet, e.seen && now - e.seen_at < 1500, now);
             const auto changed = [&](std::optional<Change>& what, const char* word) {
                 if (!e.seen || now - e.seen_at > 1500) return;
                 const Change change{e.away, std::remainder(std::atan2(look.x, look.z) - std::atan2(to.x, to.z), 6.2831853f) * 57.29578f};

@@ -18,11 +18,11 @@ TO_THE_POOL = [
 # Leon lands beside the Rook and takes it at once. If he slid down without it, he comes back to it like Claire, as soon as he has the handle.
 BACK_TO_THE_ROOK = [
     ("*", SEWER, (-14.5, -55.0, -43.2), "SceFlag_6_1_isGateBranch|hasSm73_115", "lever"),
-    ("*", SEWER, (5.77, -55.13, -31.74), "SceFlag_6_1_isFenceMegane|hasSm73_115", "gate, hole for a handle"),
+    ("*", SEWER, (5.77, -55.13, -31.74), "SceFlag_6_1_isFenceMegane|hasSm73_115", "gate, hole for a handle [176]"),
     ("*", SEWER, (11.81, -42.9, -31.0), "hasSm73_115", "plug in a socket"),
 ]
 ROOK = [("C", *rest) for _, *rest in TO_THE_POOL[1:]] + [BACK_TO_THE_ROOK[2]]
-TO_THE_CYLINDERS = TO_THE_POOL + BACK_TO_THE_ROOK + [("*", SEWER, (-35.56, -56.67, -33.38), "SceFlag_6_1_isGateWaste02", "gate, hole for a handle")]
+TO_THE_CYLINDERS = TO_THE_POOL + BACK_TO_THE_ROOK + [("*", SEWER, (-35.56, -56.67, -33.38), "SceFlag_6_1_isGateWaste02", "gate, hole for a handle [176]")]
 QUEEN = TO_THE_CYLINDERS + [("*", SEWER, (-95.74, -59.9, -27.5), "hasSm73_156", PUZZLE)]
 # In the cylinder room the way is the puzzle: lead only where the shutters let the player walk, never through the solution.
 IN_THE_HALL, IN_THE_ROUND_ROOM = (-102.8, -59.8, -30.0), (-99.0, -59.8, -26.5)

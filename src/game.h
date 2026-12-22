@@ -31,6 +31,7 @@ bool get_vec3(Object* object, const char* method, Vec3& out);
 float as_float(const reframework::InvokeRet& value);
 float get_number(Object* object, const char* method);  // a Single; NaN when it cannot be read
 bool position(Object* game_object, Vec3& out);
+bool flag_on(const char* hex);  // one of the game's flags, by its id as 32 hex digits in memory order
 Object* singleton(const char* type);
 Object* static_object(const char* type, const char* field);
 // Lists and arrays of the game.
